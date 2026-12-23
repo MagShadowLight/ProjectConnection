@@ -1,0 +1,82 @@
+<Project Sdk="Uno.Sdk">
+  <PropertyGroup>
+<!--    <TargetFrameworks>net11.0-android;net11.0-ios;net11.0-browserwasm;net11.0-desktop;net11.0</TargetFrameworks>-->
+    <TargetFrameworks>net11.0-android;net11.0-browserwasm;net11.0-desktop;net11.0</TargetFrameworks>
+<!--    <TargetFrameworks>net11.0-browserwasm;net11.0-desktop;net11.0</TargetFrameworks>-->
+
+    <OutputType>Exe</OutputType>
+    <UnoSingleProject>true</UnoSingleProject>
+
+    <!-- Display name -->
+    <ApplicationTitle>ProjectConnection</ApplicationTitle>
+    <!-- App Identifier -->
+    <ApplicationId>com.magshadowlight.ProjectConnection</ApplicationId>
+    <!-- Versions -->
+    <ApplicationDisplayVersion>1.0</ApplicationDisplayVersion>
+    <ApplicationVersion>1</ApplicationVersion>
+    <!-- Package Publisher -->
+    <ApplicationPublisher>ProjectConnection</ApplicationPublisher>
+    <!-- Package Description -->
+    <Description>ProjectConnection powered by Uno Platform.</Description>
+
+    <!--
+      UnoFeatures are used to quickly add and manage features enabled for your app.
+      https://aka.platform.uno/singleproject-features
+    -->
+    <UnoFeatures>
+      Material;
+      Dsp;
+      MediaPlayerElement;
+      Hosting;
+      Toolkit;
+      Logging;
+      LoggingSerilog;
+      MVUX;
+      Configuration;
+      Localization;
+      Navigation;
+      ThemeService;
+      Skia;
+      WebGpu;
+    </UnoFeatures>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite.Design" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.SqlServer" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Tools">
+      <PrivateAssets>all</PrivateAssets>
+      <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+    </PackageReference>
+    <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\ProjectConnection.Core\ProjectConnection.Core.csproj" />
+    <ProjectReference Include="..\ProjectConnection.Storage\ProjectConnection.Storage.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="Configs\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Query\**\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <None Update="Data\**\*.db" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <AndroidAsset Include="Configs\**\*" />
+    <AndroidAsset Include="Query\**\*.sql" />
+    <AndroidAsset Include="Data\**\*" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Remove="Photos\**\*.png" />
+    <Content Include="Photos\Coding Mug on a Modern Desk.png">
+      <Link>Photos/Coding_Mug_on_a_Modern_Desk.png</Link>
+    </Content>
+    <Content Include="Photos\Cozy Sleeping Tabby Cat.png">
+      <Link>Photos/Cozy_Sleeping_Tabby_Cat.png</Link>
+    </Content>
+    <Content Include="Photos\homeworkdirartifactsnature_resized.png">
+      <Link>Photos/homeworkdirartifactsnature_resized.png</Link>
+    </Content>
+  </ItemGroup>
+
+</Project>

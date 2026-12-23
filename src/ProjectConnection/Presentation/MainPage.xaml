@@ -1,0 +1,91 @@
+﻿<Page x:Class="ProjectConnection.Presentation.MainPage"
+      xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+      xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+      xmlns:local="using:ProjectConnection.Presentation"
+      xmlns:uen="using:Uno.Extensions.Navigation.UI"
+      xmlns:utu="using:Uno.Toolkit.UI"
+      xmlns:um="using:Uno.Material"
+      xmlns:muvx="using:Uno.Extensions.Reactive.UI"
+      xmlns:i="using:Microsoft.Xaml.Interactivity"
+      xmlns:core="using:Microsoft.Xaml.Interactions.Core"
+      NavigationCacheMode="Required"
+      Background="{ThemeResource BackgroundBrush}">
+  <Grid utu:SafeArea.Insets="VisibleBounds">
+      <utu:DrawerControl DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
+        <utu:DrawerControl.Content>
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="*" />
+                </Grid.RowDefinitions>
+                <TextBox Grid.Row="0" Text="{Binding Message, Mode=TwoWay}" PlaceholderText="Type in this text" Height="100" />
+                <muvx:FeedView Grid.Row="1" Source="{Binding Buttons}">
+                    <DataTemplate>
+                        <ScrollViewer HorizontalScrollMode="Enabled"
+                                      VerticalScrollMode="Enabled"
+                                      HorizontalScrollBarVisibility="Auto"
+                                      VerticalScrollBarVisibility="Auto">
+                            <ItemsRepeater ItemsSource="{Binding Data}">
+                                <ItemsRepeater.Layout>
+                                    <local:FreeformVirtualizingLayout />
+                                </ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate>
+                                        <Button
+                                            Command="{utu:AncestorBinding AncestorType=Page, Path=DataContext.ButtonPressed}"
+                                            CommandParameter="{Binding Button}"
+                                            Width="{Binding Geometry.Width}"
+                                            Height="{Binding Geometry.Height}"
+                                            Background="{Binding Button.Appearance.BackgroundColor}"
+                                            Foreground="{Binding Button.Appearance.ForegroundColor}"
+                                            BorderBrush="{Binding Button.Appearance.BorderColor}"
+                                            BorderThickness="{Binding Button.Appearance.BorderThickness}"
+                                            CornerRadius="{Binding Button.Appearance.CornerRadius}"
+                                            FontSize="{Binding Button.Appearance.FontSize}">
+                                            <StackPanel>
+                                                <TextBlock Text="{Binding Button.Label}" />
+                                                <Image Visibility="{Binding Button.HasPhoto}"
+                                                       Source="{Binding Button.Photo.FilePath}"
+                                                       MaxWidth="{Binding Geometry.Width}"
+                                                       MaxHeight="{Binding Geometry.Height}"
+                                                       Stretch="Uniform" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </ScrollViewer>
+                    </DataTemplate>
+                </muvx:FeedView>
+            </Grid>
+        </utu:DrawerControl.Content>
+        <utu:DrawerControl.DrawerContent>
+            <StackPanel>
+                <TextBlock Text="{Binding AppVersion}" />
+                <ComboBox ItemsSource="{Binding Pages}"
+                          utu:CommandExtensions.Command="{Binding UpdatePage}"
+                          utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                          SelectedItem="{Binding Page, Mode=TwoWay}"
+                          DisplayMemberPath="Name"/>
+                <StackPanel Orientation="Horizontal">
+                    <Button Command="{Binding LoadPreviousPage}" Content="Back" />
+                    <Button Command="{Binding LoadNextPage}" Content="Forward" />
+                </StackPanel>
+                <StackPanel Orientation="Vertical">
+                    <TextBlock Text="Set Home Page" />
+                    <ComboBox ItemsSource="{Binding HomePages}"
+                              utu:CommandExtensions.Command="{Binding SetHomePage}"
+                              utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                              SelectedItem="{Binding HomePage, Mode=TwoWay}"
+                              DisplayMemberPath="Name" />
+                    <ComboBox ItemsSource="{Binding DrawerLocations}"
+                              SelectedItem="{Binding SelectedDrawerLocation, Mode=TwoWay}"
+                              utu:CommandExtensions.Command="{Binding SetDrawerLocation}"
+                              utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"/>
+                </StackPanel>
+            </StackPanel>
+        </utu:DrawerControl.DrawerContent>
+      </utu:DrawerControl>
+      <!-- <Button Content="{Binding Button.Label}"></Button> -->
+  </Grid>
+</Page>

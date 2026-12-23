@@ -1,0 +1,10 @@
+{
+  "background_color": "#ffffff",
+  "description": "ProjectConnection",
+  "display": "standalone",
+  "name": "ProjectConnection",
+  "short_name": "ProjectConnection",
+  "start_url": "/index.html",
+  "theme_color": "#ffffff",
+  "scope": "/"
+}

@@ -1,0 +1,202 @@
+using System.Diagnostics;
+using ProjectConnection.Core.Actions;
+using ProjectConnection.Core.Services;
+using ProjectConnection.Storage.Models;
+using ProjectConnection.Storage.Persistence;
+using Uno.Toolkit.UI;
+using AacButton = ProjectConnection.Storage.Models.Button;
+using Page = ProjectConnection.Storage.Models.Page;
+
+namespace ProjectConnection.Presentation;
+
+public partial record MainModel
+{
+    private readonly ButtonService _buttonService;
+    private readonly PageService _pageService;
+    private readonly ActionDispatcher _actionDispatcher;
+    private readonly ILogger<MainModel> _logger;
+    private JsonStore<Profile> _profile = new JsonStore<Profile>("profile.json");
+    public MainModel(
+        IStringLocalizer localizer,
+        IOptions<AppConfig> appInfo,
+        INavigator navigator,
+        ButtonService buttonService,
+        PageService pageService,
+        ActionDispatcher actionDispatcher,
+        ILogger<MainModel> logger)
+    {
+        Title = "Main";
+        Title += $" - {localizer["ApplicationName"]}";
+        Title += $" - {appInfo?.Value?.Environment}";
+        AppVersion = appInfo?.Value?.AppVersion;
+        _buttonService = buttonService;
+        _pageService = pageService;
+        _actionDispatcher = actionDispatcher;
+        _logger = logger;
+    }
+    
+    private Stack<Page> _backPage = new Stack<Page>();
+    private Stack<Page> _forwardPage = new Stack<Page>();
+    private Page? _lastPage;
+    public string? AppVersion { get; }
+    public string? Title { get; }
+    
+    public IState<String> Message => State.Value(this, () => "");
+    
+    public IState<bool> DrawerOpen => State.Value(this, () => false);
+
+    public IState<DrawerOpenDirection> SelectedDrawerLocation => State.Async(this, async ct =>
+    {
+        var json = await _profile.LoadAsync(ct);
+        if (json is null)
+            return DrawerOpenDirection.Right;
+        var location = Enum.Parse<DrawerOpenDirection>(json.DrawerOpenDirection.ToString());
+        return location;
+    });
+    
+    public IFeed<ButtonPlacement> Button => Feed.Async(async ct => await _buttonService.GetById(ct, Guid.Parse("0929a951-88c4-4f97-8d8f-cd839e257fc8")));
+
+    public IState<Page> Page => State.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        var pages = await Pages;
+        if (profile is null || profile.HomePageId is null)
+            return null;
+        _lastPage = pages.FirstOrDefault(page => page.Id.Equals(profile.HomePageId.Value));
+        return _lastPage;
+    });
+    
+    public IState<Page> HomePage => State.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        var pages = await HomePages;
+        if (profile is null || profile.HomePageId is null)
+            return null;
+        var page = pages.FirstOrDefault(page => page.Id.Equals(profile.HomePageId.Value));
+        return page;
+    });
+    public IListFeed<DrawerOpenDirection> DrawerLocations => ListFeed.Async(_ => ValueTask.FromResult<IImmutableList<DrawerOpenDirection>>(ImmutableList.Create(DrawerOpenDirection.Right, DrawerOpenDirection.Left, DrawerOpenDirection.Down, DrawerOpenDirection.Up)));
+    
+    public IListFeed<Page> Pages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList());
+    public IListFeed<Page> HomePages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList());
+    
+    public IState<ImmutableList<ButtonPlacement>> Buttons => State.Async(this, async ct =>
+    {
+        var page = await Page;
+        return await LoadButtons(page, ct);
+    });
+
+    public async Task UpdatePage(Page? selectedPage, CancellationToken ct)
+    {
+        _logger.LogInformation($"UpdatePage fired with {selectedPage?.Name}");
+        if (selectedPage is null)
+            return;
+        await SetPage(selectedPage, ct);
+    }
+
+    public async ValueTask ButtonPressed(AacButton button, CancellationToken ct)
+    {
+        foreach (var effect in _actionDispatcher.CreatePlan(button))
+        {
+            switch (effect)
+            {
+                case AppendTextEffect append:
+                    await Message.UpdateAsync(
+                        current => current + append.Text +
+                                   (append.AddSpace ? " " : string.Empty), ct);
+                    break;
+
+                case NavigatePageEffect navigate:
+                    var page = await _pageService.GetById(ct, navigate.PageId);
+                    if (page is null)
+                        throw new InvalidOperationException("The target page was not found.");
+
+                    await SetPage(page, ct);
+                    break;
+            }
+        }
+    }
+    public async Task LoadNextPage(CancellationToken ct)
+    {
+        _logger.LogDebug("Loading next page");
+        if (_forwardPage.Count == 0)
+            return;
+
+        var currentPage = _lastPage ?? await Page;
+        var page = _forwardPage.Pop();
+        if (currentPage is not null)
+            _backPage.Push(currentPage);
+        _lastPage = page;
+        await Page.UpdateAsync(_ => page, ct);
+        var placements = await LoadButtons(page, ct);
+        await Buttons.UpdateAsync(_ => placements, ct);
+    }
+    public async Task LoadPreviousPage(CancellationToken ct)
+    {
+        _logger.LogDebug("Loading previous page");
+        if (_backPage.Count == 0)
+            return;
+
+        var currentPage = _lastPage ?? await Page;
+        var page = _backPage.Pop();
+        if (currentPage is not null)
+            _forwardPage.Push(currentPage);
+        _lastPage = page;
+        await Page.UpdateAsync(_ => page, ct);
+        var placements = await LoadButtons(page, ct);
+        await Buttons.UpdateAsync(_ => placements, ct);
+    }
+
+    private async Task SetPage(Page page, CancellationToken ct)
+    {
+        var currentPage = _lastPage ?? await Page;
+        if (currentPage?.Id == page.Id)
+        {
+            _lastPage = page;
+            return;
+        }
+
+        if (currentPage is not null)
+            _backPage.Push(currentPage);
+
+        _forwardPage.Clear();
+        _lastPage = page;
+        await Page.UpdateAsync(_ => page, ct);
+        var placements = await LoadButtons(page, ct);
+        await Buttons.UpdateAsync(_ => placements, ct);
+    }
+
+    private async Task<ImmutableList<ButtonPlacement>> LoadButtons(Page? page, CancellationToken ct)
+    {
+        if (page is null)
+            return ImmutableList<ButtonPlacement>.Empty;
+
+        var stopwatch = Stopwatch.StartNew();
+        var placements = await _buttonService.GetAllFromPage(ct, page.Id);
+        var immutablePlacements = placements.ToImmutableList();
+        stopwatch.Stop();
+        _logger.LogInformation(
+            $"Loaded {immutablePlacements.Count} button placements in {stopwatch.ElapsedMilliseconds}ms");
+        return immutablePlacements;
+    }
+    
+    public async Task SetHomePage(Page? selectedPage, CancellationToken ct)
+    {
+        _logger.LogInformation($"SetHomePage fired with {selectedPage?.Name}");
+        var json = new JsonStore<Profile>("profile.json");
+        var profile = await json.LoadAsync(ct);
+        if (profile is null || selectedPage is null)
+            return;
+        profile.HomePageId = selectedPage.Id;
+        await json.SaveAsync(profile, ct);
+    }
+    public async Task SetDrawerLocation(DrawerOpenDirection direction, CancellationToken ct)
+    {
+        var json = new JsonStore<Profile>("profile.json");
+        var profile = await json.LoadAsync(ct);
+        if (profile is null)
+            return;
+        profile.DrawerOpenDirection = (int)direction;
+        await json.SaveAsync(profile, ct);
+    }
+}
