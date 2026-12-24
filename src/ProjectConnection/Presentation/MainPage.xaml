@@ -11,14 +11,19 @@
       NavigationCacheMode="Required"
       Background="{ThemeResource BackgroundBrush}">
   <Grid utu:SafeArea.Insets="VisibleBounds">
-      <utu:DrawerControl DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
+      <utu:DrawerControl IsOpen="{Binding IsDrawerOpen, Mode=TwoWay}" IsLightDismissEnabled="True" EdgeSwipeDetectionLength="20" DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
         <utu:DrawerControl.Content>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <TextBox Grid.Row="0" Text="{Binding Message, Mode=TwoWay}" PlaceholderText="Type in this text" Height="100" />
+                <utu:AutoLayout Margin="15" Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                    <Button Content="-" Command="{Binding TriggerDrawer}"></Button>
+                    <TextBox Text="{Binding Message, Mode=TwoWay}"
+                             PlaceholderText="Type in this text"
+                             utu:AutoLayout.PrimaryAlignment="Stretch"/>
+                </utu:AutoLayout>
                 <muvx:FeedView Grid.Row="1" Source="{Binding Buttons}">
                     <DataTemplate>
                         <ScrollViewer HorizontalScrollMode="Enabled"
@@ -71,21 +76,9 @@
                     <Button Command="{Binding LoadPreviousPage}" Content="Back" />
                     <Button Command="{Binding LoadNextPage}" Content="Forward" />
                 </StackPanel>
-                <StackPanel Orientation="Vertical">
-                    <TextBlock Text="Set Home Page" />
-                    <ComboBox ItemsSource="{Binding HomePages}"
-                              utu:CommandExtensions.Command="{Binding SetHomePage}"
-                              utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
-                              SelectedItem="{Binding HomePage, Mode=TwoWay}"
-                              DisplayMemberPath="Name" />
-                    <ComboBox ItemsSource="{Binding DrawerLocations}"
-                              SelectedItem="{Binding SelectedDrawerLocation, Mode=TwoWay}"
-                              utu:CommandExtensions.Command="{Binding SetDrawerLocation}"
-                              utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"/>
-                </StackPanel>
+                <Button Content="Settings" Command="{Binding OpenSetting}" />
             </StackPanel>
         </utu:DrawerControl.DrawerContent>
       </utu:DrawerControl>
-      <!-- <Button Content="{Binding Button.Label}"></Button> -->
   </Grid>
 </Page>

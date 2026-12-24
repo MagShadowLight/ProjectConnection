@@ -1,7 +1,11 @@
 using System.Diagnostics.CodeAnalysis;
+using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.UI.Dispatching;
 using ProjectConnection.Core.Actions;
 using ProjectConnection.Core.Services;
+using ProjectConnection.Helpers;
+using ProjectConnection.Services;
 using ProjectConnection.Storage.Context;
 using Uno.Resizetizer;
 
@@ -17,7 +21,8 @@ public partial class App : Application
     {
         this.InitializeComponent();
     }
-
+    
+    internal static DispatcherQueue? MainDispatcherQueue { get; private set; }
     protected Window? MainWindow { get; private set; }
     protected IHost? Host { get; private set; }
 
@@ -83,11 +88,15 @@ public partial class App : Application
                     services.AddTransient<ButtonService>();
                     services.AddTransient<PageService>();
                     services.AddTransient<ActionDispatcher>();
+                    services.AddTransient<DispatchHelpers>();
+                    services.AddSingleton<SettingsWindowService>();
+                    services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
                     //services.AddSingleton<IMyService, MyService>();
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
             );
         MainWindow = builder.Window;
+        MainDispatcherQueue = MainWindow.DispatcherQueue;
 
         #if DEBUG
         MainWindow.UseStudio();
@@ -95,14 +104,23 @@ public partial class App : Application
                 MainWindow.SetWindowIcon();
                 
         Console.WriteLine("building app done");
-        Host = await builder.NavigateAsync<Shell>();
+        var host = await builder.NavigateAsync<Shell>();
+        Host = host;
+
+        if (MainWindow is { } mainWindow)
+        {
+            host.Services
+                .GetRequiredService<SettingsWindowService>()
+                .SetMainWindow(mainWindow);
+        }
     }
 
     private static void RegisterRoutes(IViewRegistry views, IRouteRegistry routes)
     {
         views.Register(
             new ViewMap(ViewModel: typeof(ShellModel)),
-            new ViewMap<MainPage, MainModel>()
+            new ViewMap<MainPage, MainModel>(),
+            new ViewMap<SettingPage, MainModel>()
         );
 
         routes.Register(
@@ -110,6 +128,7 @@ public partial class App : Application
                 Nested:
                 [
                     new ("Main", View: views.FindByViewModel<MainModel>(), IsDefault:true),
+                    new ("Setting", View: views.FindByView<SettingPage>())
                 ]
             )
         );

@@ -1,0 +1,35 @@
+﻿<Page
+    x:Class="ProjectConnection.Presentation.SettingPage"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:ProjectConnection.Presentation"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:utu="using:Uno.Toolkit.UI"
+    mc:Ignorable="d"
+    Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+    <Grid>
+        <StackPanel>
+            <Button Content="Close" Command="{Binding CloseSetting}" />
+            <StackPanel Orientation="Vertical">
+                <StackPanel Spacing="8" Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Text="Home Page:" />
+                    <ComboBox ItemsSource="{Binding HomePages}"
+                              utu:CommandExtensions.Command="{Binding SetHomePage}"
+                              utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                              SelectedItem="{Binding HomePage, Mode=TwoWay}"
+                              DisplayMemberPath="Name" />
+                </StackPanel>
+                <StackPanel Spacing="8" Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Text="Drawer location:"></TextBlock>
+                    <ComboBox ItemsSource="{Binding DrawerLocations}"
+                              DisplayMemberPath="Label"
+                              SelectedValuePath="Direction"
+                              SelectedValue="{Binding SelectedDrawerLocation, Mode=TwoWay}"
+                              utu:CommandExtensions.Command="{Binding SetDrawerLocation}"/>
+                </StackPanel>
+            </StackPanel>
+        </StackPanel>
+    </Grid>
+</Page>

@@ -1,6 +1,11 @@
 using System.Diagnostics;
+using System.Runtime.InteropServices;
+using CommunityToolkit.Mvvm.Messaging;
 using ProjectConnection.Core.Actions;
 using ProjectConnection.Core.Services;
+using ProjectConnection.Helpers;
+using ProjectConnection.Messages;
+using ProjectConnection.Services;
 using ProjectConnection.Storage.Models;
 using ProjectConnection.Storage.Persistence;
 using Uno.Toolkit.UI;
@@ -11,10 +16,17 @@ namespace ProjectConnection.Presentation;
 
 public partial record MainModel
 {
+    // Dependency properties
+    private readonly INavigator _navigator;
     private readonly ButtonService _buttonService;
     private readonly PageService _pageService;
     private readonly ActionDispatcher _actionDispatcher;
     private readonly ILogger<MainModel> _logger;
+    private readonly DispatchHelpers _dispatchHelpers;
+    private readonly SettingsWindowService _settingsWindowService;
+    private readonly IMessenger _messenger;
+    // Windows
+    private Window _settingWindow;
     private JsonStore<Profile> _profile = new JsonStore<Profile>("profile.json");
     public MainModel(
         IStringLocalizer localizer,
@@ -23,7 +35,10 @@ public partial record MainModel
         ButtonService buttonService,
         PageService pageService,
         ActionDispatcher actionDispatcher,
-        ILogger<MainModel> logger)
+        ILogger<MainModel> logger,
+        DispatchHelpers dispatchHelpers,
+        SettingsWindowService settingsWindowService,
+        IMessenger messenger)
     {
         Title = "Main";
         Title += $" - {localizer["ApplicationName"]}";
@@ -33,8 +48,12 @@ public partial record MainModel
         _pageService = pageService;
         _actionDispatcher = actionDispatcher;
         _logger = logger;
+        _navigator = navigator;
+        _dispatchHelpers = dispatchHelpers;
+        _settingsWindowService = settingsWindowService;
+        _messenger = messenger;
+        _messenger.Register<MainModel, SettingsChangedMessage>(this, static (r, m) => r.OnProfileSettingsChanged(m.Profile));
     }
-    
     private Stack<Page> _backPage = new Stack<Page>();
     private Stack<Page> _forwardPage = new Stack<Page>();
     private Page? _lastPage;
@@ -43,15 +62,17 @@ public partial record MainModel
     
     public IState<String> Message => State.Value(this, () => "");
     
-    public IState<bool> DrawerOpen => State.Value(this, () => false);
+    public IState<bool> IsDrawerOpen => State.Value(this, () => false);
 
     public IState<DrawerOpenDirection> SelectedDrawerLocation => State.Async(this, async ct =>
     {
         var json = await _profile.LoadAsync(ct);
         if (json is null)
             return DrawerOpenDirection.Right;
-        var location = Enum.Parse<DrawerOpenDirection>(json.DrawerOpenDirection.ToString());
-        return location;
+        return json.DrawerOpenDirection is int value &&
+               Enum.IsDefined(typeof(DrawerOpenDirection), value)
+            ? (DrawerOpenDirection)value
+            : DrawerOpenDirection.Right;
     });
     
     public IFeed<ButtonPlacement> Button => Feed.Async(async ct => await _buttonService.GetById(ct, Guid.Parse("0929a951-88c4-4f97-8d8f-cd839e257fc8")));
@@ -75,7 +96,12 @@ public partial record MainModel
         var page = pages.FirstOrDefault(page => page.Id.Equals(profile.HomePageId.Value));
         return page;
     });
-    public IListFeed<DrawerOpenDirection> DrawerLocations => ListFeed.Async(_ => ValueTask.FromResult<IImmutableList<DrawerOpenDirection>>(ImmutableList.Create(DrawerOpenDirection.Right, DrawerOpenDirection.Left, DrawerOpenDirection.Down, DrawerOpenDirection.Up)));
+    public IListFeed<DrawerLocationOptions> DrawerLocations => ListFeed.Async(_ => ValueTask.FromResult<IImmutableList<DrawerLocationOptions>>(
+        ImmutableList.Create(
+            new DrawerLocationOptions(DrawerOpenDirection.Right, "Left"), 
+            new DrawerLocationOptions(DrawerOpenDirection.Left, "Right"), 
+            new DrawerLocationOptions(DrawerOpenDirection.Down, "Top"), 
+            new DrawerLocationOptions(DrawerOpenDirection.Up, "Bottom"))));
     
     public IListFeed<Page> Pages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList());
     public IListFeed<Page> HomePages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList());
@@ -86,6 +112,8 @@ public partial record MainModel
         return await LoadButtons(page, ct);
     });
 
+    public async ValueTask TriggerDrawer(CancellationToken ct) => await IsDrawerOpen.UpdateAsync(isOpen => !isOpen, ct);
+    
     public async Task UpdatePage(Page? selectedPage, CancellationToken ct)
     {
         _logger.LogInformation($"UpdatePage fired with {selectedPage?.Name}");
@@ -189,14 +217,81 @@ public partial record MainModel
             return;
         profile.HomePageId = selectedPage.Id;
         await json.SaveAsync(profile, ct);
+        _messenger.Send(new SettingsChangedMessage(profile));
     }
-    public async Task SetDrawerLocation(DrawerOpenDirection direction, CancellationToken ct)
+    public async Task SetDrawerLocation(DrawerLocationOptions? selectedLocation, CancellationToken ct)
     {
+        _logger.LogInformation($"SetDrawerLocation invoked with {selectedLocation?.Direction}");
+        if (selectedLocation is null)
+            return;
+
+        var direction = selectedLocation.Direction;
         var json = new JsonStore<Profile>("profile.json");
         var profile = await json.LoadAsync(ct);
         if (profile is null)
             return;
         profile.DrawerOpenDirection = (int)direction;
         await json.SaveAsync(profile, ct);
+        _messenger.Send(new SettingsChangedMessage(profile));
+        _logger.LogInformation($"SetDrawerLocation finished with {direction}");
     }
+
+    private void OnProfileSettingsChanged(Profile profile) =>
+        _ = RefreshProfileStatesAsync(profile);
+
+    private async Task RefreshProfileStatesAsync(Profile profile)
+    {
+        try
+        {
+            var direction = profile.DrawerOpenDirection is int value &&
+                            Enum.IsDefined(typeof(DrawerOpenDirection), value)
+                ? (DrawerOpenDirection)value
+                : DrawerOpenDirection.Right;
+
+            await SelectedDrawerLocation.UpdateAsync(_ => direction, CancellationToken.None);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to refresh profile settings");
+        }
+    }
+
+    public async Task OpenSetting(CancellationToken ct)
+    {
+        try
+        {
+            _logger.LogInformation("Opening Setting");
+            if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+            {
+                _logger.LogInformation($"Opening Setting on {Environment.OSVersion.Platform} in a new windows");
+                await _settingsWindowService.OpenAsync();
+                _logger.LogInformation($"Settings opened");
+            }
+            else
+            {
+                await _navigator.NavigateRouteAsync(this, "Setting", cancellation: ct);
+                _logger.LogInformation($"Settings opened");
+            }
+        } catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to open settings");
+        }
+    }
+    public async Task CloseSetting(CancellationToken ct)
+    {
+        _logger.LogInformation("Closing Setting");
+        if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
+        {
+            _logger.LogInformation("Closing Setting on Windows, Linux or MacOS");
+            await _settingsWindowService.CloseAsync();
+            _logger.LogInformation("Setting closed");
+        }
+        else
+        {
+            _logger.LogInformation("Closing Setting on other platforms");
+            await _navigator.NavigateBackAsync(this, cancellation: ct);
+            _logger.LogInformation("Setting closed");
+        }
+    }
+
 }
