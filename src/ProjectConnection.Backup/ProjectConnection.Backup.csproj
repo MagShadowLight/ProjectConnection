@@ -6,4 +6,19 @@
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
+    <ItemGroup>
+      <Reference Include="Microsoft.Data.Sqlite">
+        <HintPath>..\..\..\..\..\.nuget\packages\microsoft.data.sqlite.core\11.0.1\lib\net10.0\Microsoft.Data.Sqlite.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\ProjectConnection.Storage\ProjectConnection.Storage.csproj" />
+      <ProjectReference Include="..\ProjectConnection\ProjectConnection.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="SharpZipLib" />
+    </ItemGroup>
+
 </Project>
