@@ -11,14 +11,14 @@
       NavigationCacheMode="Required"
       Background="{ThemeResource BackgroundBrush}">
   <Grid utu:SafeArea.Insets="VisibleBounds">
-      <utu:DrawerControl IsOpen="{Binding IsDrawerOpen, Mode=TwoWay}" IsLightDismissEnabled="True" EdgeSwipeDetectionLength="20" DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
+      <utu:DrawerControl IsOpen="{Binding IsDrawerOpen, Mode=TwoWay}" IsLightDismissEnabled="True" EdgeSwipeDetectionLength="30" DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
         <utu:DrawerControl.Content>
             <Grid>
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto" />
                     <RowDefinition Height="*" />
                 </Grid.RowDefinitions>
-                <utu:AutoLayout Margin="15" Grid.Row="0" Orientation="Horizontal" Spacing="8">
+                <utu:AutoLayout Margin="20" Grid.Row="0" Orientation="Horizontal" Spacing="8">
                     <Button Content="-" Command="{Binding TriggerDrawer}"></Button>
                     <TextBox Text="{Binding Message, Mode=TwoWay}"
                              PlaceholderText="Type in this text"
