@@ -56,6 +56,7 @@
     <PackageReference Include="Microsoft.VisualStudio.Web.CodeGeneration.Design" />
   </ItemGroup>
   <ItemGroup>
+    <ProjectReference Include="..\ProjectConnection.Backup\ProjectConnection.Backup.csproj" />
     <ProjectReference Include="..\ProjectConnection.Core\ProjectConnection.Core.csproj" />
     <ProjectReference Include="..\ProjectConnection.Storage\ProjectConnection.Storage.csproj" />
   </ItemGroup>
@@ -69,15 +70,21 @@
   </ItemGroup>
   <ItemGroup>
     <None Remove="Photos\**\*.png" />
-    <Content Include="Photos\Coding Mug on a Modern Desk.png">
+    <Content Include="Photos\Coding_Mug_on_a_Modern_Desk.png">
       <Link>Photos/Coding_Mug_on_a_Modern_Desk.png</Link>
     </Content>
-    <Content Include="Photos\Cozy Sleeping Tabby Cat.png">
+    <Content Include="Photos\Cozy_Sleeping_Tabby_Cat.png">
       <Link>Photos/Cozy_Sleeping_Tabby_Cat.png</Link>
     </Content>
     <Content Include="Photos\homeworkdirartifactsnature_resized.png">
       <Link>Photos/homeworkdirartifactsnature_resized.png</Link>
     </Content>
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Update="Presentation\PasswordDialog.xaml.cs">
+      <DependentUpon>PasswordDialog.xaml</DependentUpon>
+      <IsDefaultItem>true</IsDefaultItem>
+    </Compile>
   </ItemGroup>
 
 </Project>

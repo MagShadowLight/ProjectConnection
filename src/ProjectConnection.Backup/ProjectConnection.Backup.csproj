@@ -14,7 +14,6 @@
 
     <ItemGroup>
       <ProjectReference Include="..\ProjectConnection.Storage\ProjectConnection.Storage.csproj" />
-      <ProjectReference Include="..\ProjectConnection\ProjectConnection.csproj" />
     </ItemGroup>
 
     <ItemGroup>

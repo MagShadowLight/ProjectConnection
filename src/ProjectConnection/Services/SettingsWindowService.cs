@@ -23,7 +23,7 @@ public sealed class SettingsWindowService(
             return;
         }
 
-        var page = new SettingPage
+        var page = new SettingPage()
         {
             DataContext = services.GetRequiredService<MainViewModel>()
         };

@@ -1,6 +1,8 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
+using Windows.Storage.Pickers;
 using CommunityToolkit.Mvvm.Messaging;
+using ProjectConnection.Backup.Services;
 using ProjectConnection.Core.Actions;
 using ProjectConnection.Core.Services;
 using ProjectConnection.Helpers;
@@ -25,6 +27,9 @@ public partial record MainModel
     private readonly DispatchHelpers _dispatchHelpers;
     private readonly SettingsWindowService _settingsWindowService;
     private readonly IMessenger _messenger;
+    private readonly LocalBackupService _localBackupService;
+    private readonly BackupProtectionDialogService _backupProtectionDialogService;
+    private readonly PasswordDialogService _passwordDialogService;
     // Windows
     private Window _settingWindow;
     private JsonStore<Profile> _profile = new JsonStore<Profile>("profile.json");
@@ -38,7 +43,10 @@ public partial record MainModel
         ILogger<MainModel> logger,
         DispatchHelpers dispatchHelpers,
         SettingsWindowService settingsWindowService,
-        IMessenger messenger)
+        IMessenger messenger,
+        LocalBackupService localBackupService,
+        BackupProtectionDialogService backupProtectionDialogService,
+        PasswordDialogService passwordDialogService)
     {
         Title = "Main";
         Title += $" - {localizer["ApplicationName"]}";
@@ -53,6 +61,9 @@ public partial record MainModel
         _settingsWindowService = settingsWindowService;
         _messenger = messenger;
         _messenger.Register<MainModel, SettingsChangedMessage>(this, static (r, m) => r.OnProfileSettingsChanged(m.Profile));
+        _localBackupService = localBackupService;
+        _backupProtectionDialogService = backupProtectionDialogService;
+        _passwordDialogService = passwordDialogService;
     }
     private Stack<Page> _backPage = new Stack<Page>();
     private Stack<Page> _forwardPage = new Stack<Page>();
@@ -63,6 +74,7 @@ public partial record MainModel
     public IState<String> Message => State.Value(this, () => "");
     
     public IState<bool> IsDrawerOpen => State.Value(this, () => false);
+    public IState<string> BackupStatus => State.Value(this, () => string.Empty);
 
     public IState<DrawerOpenDirection> SelectedDrawerLocation => State.Async(this, async ct =>
     {
@@ -294,4 +306,80 @@ public partial record MainModel
         }
     }
 
+    public async Task Backup(CancellationToken ct)
+    {
+        var picker = new FolderPicker();
+        picker.SuggestedStartLocation = PickerLocationId.Desktop;
+        picker.FileTypeFilter.Add("*");
+        var dir = await picker.PickSingleFolderAsync();
+        if (dir is null || string.IsNullOrWhiteSpace(dir.Path))
+            return;
+
+        var choice = await _backupProtectionDialogService.ShowAsync(ct);
+        if (choice is null)
+            return;
+
+        await BackupStatus.UpdateAsync(_ => "Creating backup...", CancellationToken.None);
+        try
+        {
+            string archivePath = string.Empty;
+            if (choice.Encrypt) 
+                archivePath = await _localBackupService.CreateBackup(dir.Path, true, choice.Password, ct);
+            else
+                archivePath = await _localBackupService.CreateBackup(dir.Path, false, string.Empty, ct);
+
+            await BackupStatus.UpdateAsync(_ => "Backup created successfully.", CancellationToken.None);
+            await Task.Delay(1000, ct);
+            await BackupStatus.UpdateAsync(_ => string.Empty, CancellationToken.None);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await BackupStatus.UpdateAsync(_ => "Backup canceled.", CancellationToken.None);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to create backup");
+            await BackupStatus.UpdateAsync(_ => $"Backup failed: {ex.Message}", CancellationToken.None);
+            throw;
+        }
+    }
+    
+    public async Task RestoreBackup(CancellationToken ct)
+    {
+        var picker = new FileOpenPicker();
+        picker.SuggestedStartLocation = PickerLocationId.Desktop;
+        picker.FileTypeFilter.Add(".connectionbackup");
+        var archive = await picker.PickSingleFileAsync();
+        if (archive == null)
+            return;
+
+        try
+        {
+            var password = string.Empty;
+            if (LocalBackupService.IsPasswordProtected(archive.Path))
+            {
+                var enteredPassword = await _passwordDialogService.ShowAsync(ct);
+                if (enteredPassword is null)
+                    return;
+
+                password = enteredPassword;
+            }
+
+            await BackupStatus.UpdateAsync(_ => "Restoring backup...", CancellationToken.None);
+            await _localBackupService.RestoreBackup(archive.Path, password, ct);
+            await BackupStatus.UpdateAsync(_ => "Backup restored successfully. Restart the app to apply changes", CancellationToken.None);
+        }
+        catch (OperationCanceledException) when (ct.IsCancellationRequested)
+        {
+            await BackupStatus.UpdateAsync(_ => "Restore canceled.", CancellationToken.None);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to restore backup");
+            await BackupStatus.UpdateAsync(_ => $"Restore failed: {ex.Message}", CancellationToken.None);
+            throw;
+        }
+    }
 }

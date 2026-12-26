@@ -18,8 +18,9 @@ public class DatabaseHelpers
         }.ToString();
         var distConnectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = fullBackupPath,
-            Mode = SqliteOpenMode.ReadWrite
+            DataSource = Path.Combine(fullBackupPath, "Disability.db"),
+            Mode = SqliteOpenMode.ReadWriteCreate,
+            Pooling = false
         }.ToString();
         
         await using var source = new SqliteConnection(srcConnectionString);
@@ -28,5 +29,7 @@ public class DatabaseHelpers
         await dist.OpenAsync(ct);
         
         source.BackupDatabase(dist);
+        bool isProtect = false;
+        
     }
 }

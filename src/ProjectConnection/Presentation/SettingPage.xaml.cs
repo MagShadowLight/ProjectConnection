@@ -22,6 +22,14 @@ public sealed partial class SettingPage : Page
     public SettingPage()
     {
         this.InitializeComponent();
+        Loaded += OnLoaded;
+    }
+
+    private void OnLoaded(object sender, RoutedEventArgs e)
+    {
+        var app = (ProjectConnection.App)Application.Current;
+        app.SetBackupProtectionDialogXamlRoot(XamlRoot!);
+        app.SetPasswordDialogXamlRoot(XamlRoot!);
     }
 }
 

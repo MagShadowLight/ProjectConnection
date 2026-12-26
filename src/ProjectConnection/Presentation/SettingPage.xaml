@@ -29,7 +29,19 @@
                               SelectedValue="{Binding SelectedDrawerLocation, Mode=TwoWay}"
                               utu:CommandExtensions.Command="{Binding SetDrawerLocation}"/>
                 </StackPanel>
+                <StackPanel Spacing="8" Orientation="Horizontal">
+                    <TextBlock VerticalAlignment="Center" Text="Backup:" />
+                    <StackPanel Spacing="8">
+                        <Button Content="Backup locally" Command="{Binding Backup}"/>
+                        <Button Content="Restore Backup" Command="{Binding RestoreBackup}" />
+                    </StackPanel>
+                </StackPanel>
+                <TextBlock Margin="10" Text="{Binding BackupStatus, Mode=OneWay}" />
             </StackPanel>
+        </StackPanel>
+        <StackPanel Spacing="8" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+            <TextBlock Text="Version: " />
+            <TextBlock Text="{Binding AppVersion}"></TextBlock>
         </StackPanel>
     </Grid>
 </Page>

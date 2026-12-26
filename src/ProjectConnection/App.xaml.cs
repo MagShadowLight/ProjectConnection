@@ -2,6 +2,8 @@ using System.Diagnostics.CodeAnalysis;
 using CommunityToolkit.Mvvm.Messaging;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.UI.Dispatching;
+using ProjectConnection.Backup.Interfaces;
+using ProjectConnection.Backup.Services;
 using ProjectConnection.Core.Actions;
 using ProjectConnection.Core.Services;
 using ProjectConnection.Helpers;
@@ -25,6 +27,18 @@ public partial class App : Application
     internal static DispatcherQueue? MainDispatcherQueue { get; private set; }
     protected Window? MainWindow { get; private set; }
     protected IHost? Host { get; private set; }
+
+    internal void SetBackupProtectionDialogXamlRoot(XamlRoot xamlRoot)
+    {
+        var host = Host ?? throw new InvalidOperationException("The app host has not been initialized.");
+        host.Services.GetRequiredService<BackupProtectionDialogService>().SetXamlRoot(xamlRoot);
+    }
+
+    internal void SetPasswordDialogXamlRoot(XamlRoot xamlRoot)
+    {
+        var host = Host ?? throw new InvalidOperationException("The app host has not been initialized.");
+        host.Services.GetRequiredService<PasswordDialogService>().SetXamlRoot(xamlRoot);
+    }
 
     [SuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "Uno.Extensions APIs are used in a way that is safe for trimming in this template context.")]
     protected async override void OnLaunched(LaunchActivatedEventArgs args)
@@ -89,8 +103,11 @@ public partial class App : Application
                     services.AddTransient<PageService>();
                     services.AddTransient<ActionDispatcher>();
                     services.AddTransient<DispatchHelpers>();
+                    services.AddSingleton<BackupProtectionDialogService>();
+                    services.AddSingleton<PasswordDialogService>();
                     services.AddSingleton<SettingsWindowService>();
                     services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
+                    services.AddTransient<LocalBackupService>();
                     //services.AddSingleton<IMyService, MyService>();
                 })
                 .UseNavigation(ReactiveViewModelMappings.ViewModelMappings, RegisterRoutes)
