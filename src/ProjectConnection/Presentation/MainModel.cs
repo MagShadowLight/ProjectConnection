@@ -1,6 +1,7 @@
 using System.Diagnostics;
 using System.Runtime.InteropServices;
 using Windows.Storage.Pickers;
+using Windows.UI;
 using CommunityToolkit.Mvvm.Messaging;
 using ProjectConnection.Backup.Services;
 using ProjectConnection.Core.Actions;
@@ -10,6 +11,7 @@ using ProjectConnection.Messages;
 using ProjectConnection.Services;
 using ProjectConnection.Storage.Models;
 using ProjectConnection.Storage.Persistence;
+using ProjectConnection.Themes;
 using Uno.Toolkit.UI;
 using AacButton = ProjectConnection.Storage.Models.Button;
 using Page = ProjectConnection.Storage.Models.Page;
@@ -70,11 +72,20 @@ public partial record MainModel
     private Page? _lastPage;
     public string? AppVersion { get; }
     public string? Title { get; }
+    public IState<bool> IsNotBackup => State.Value(this, () => true);
     
     public IState<String> Message => State.Value(this, () => "");
     
     public IState<bool> IsDrawerOpen => State.Value(this, () => false);
     public IState<string> BackupStatus => State.Value(this, () => string.Empty);
+    public IState<Color> AccentColor => State.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        
+        return AccentHex.Parse(profile?.AccentColor) is var (r, g, b) 
+        ? Color.FromArgb(255, r, g, b)
+        : Color.FromArgb(255, 0x59, 0x46, 0xD2);
+    });
 
     public IState<DrawerOpenDirection> SelectedDrawerLocation => State.Async(this, async ct =>
     {
@@ -318,7 +329,8 @@ public partial record MainModel
         var choice = await _backupProtectionDialogService.ShowAsync(ct);
         if (choice is null)
             return;
-
+        
+        await IsNotBackup.UpdateAsync(_ => false, CancellationToken.None);
         await BackupStatus.UpdateAsync(_ => "Creating backup...", CancellationToken.None);
         try
         {
@@ -328,19 +340,39 @@ public partial record MainModel
             else
                 archivePath = await _localBackupService.CreateBackup(dir.Path, false, string.Empty, ct);
 
+            await BackupStatus.UpdateAsync(_ => "Validating Backup...", CancellationToken.None);
+            if (LocalBackupService.IsPasswordProtected(archivePath))
+            {
+                await _localBackupService.ValidateBackup(archivePath, true, choice.Password, ct);
+            }
+            else
+            {
+                await _localBackupService.ValidateBackup(archivePath, false, string.Empty, ct);
+            }
+            
             await BackupStatus.UpdateAsync(_ => "Backup created successfully.", CancellationToken.None);
             await Task.Delay(1000, ct);
             await BackupStatus.UpdateAsync(_ => string.Empty, CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await BackupStatus.UpdateAsync(_ => "Backup canceled.", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
+            throw;
+        }
+        catch (InvalidDataException ex)
+        {
+            _logger.LogError(ex, "Failed to create backup");
+            await BackupStatus.UpdateAsync(_ => $"Backup failed: {ex.Message}", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
             throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to create backup");
             await BackupStatus.UpdateAsync(_ => $"Backup failed: {ex.Message}", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
             throw;
         }
     }
@@ -365,21 +397,58 @@ public partial record MainModel
 
                 password = enteredPassword;
             }
-
+            
+            await IsNotBackup.UpdateAsync(_ => false, CancellationToken.None);
+            await BackupStatus.UpdateAsync(_ => "Validating Backup...", CancellationToken.None);
+            if (LocalBackupService.IsPasswordProtected(archive.Path))
+            {
+                await _localBackupService.ValidateBackup(archive.Path, true, password, ct);
+            }
+            else
+            {
+                await _localBackupService.ValidateBackup(archive.Path, false, password, ct);
+            }
             await BackupStatus.UpdateAsync(_ => "Restoring backup...", CancellationToken.None);
             await _localBackupService.RestoreBackup(archive.Path, password, ct);
             await BackupStatus.UpdateAsync(_ => "Backup restored successfully. Restart the app to apply changes", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
         }
         catch (OperationCanceledException) when (ct.IsCancellationRequested)
         {
             await BackupStatus.UpdateAsync(_ => "Restore canceled.", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
+            throw;
+        }
+        catch (InvalidDataException ex)
+        {
+            _logger.LogError(ex, "Failed to create backup");
+            await BackupStatus.UpdateAsync(_ => $"Restore have failed. Reason: {ex.Message}", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
             throw;
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to restore backup");
-            await BackupStatus.UpdateAsync(_ => $"Restore failed: {ex.Message}", CancellationToken.None);
+            await BackupStatus.UpdateAsync(_ => $"Restore have failed. Reason: {ex.Message}", CancellationToken.None);
+            await IsNotBackup.UpdateAsync(_ => true, CancellationToken.None);
             throw;
         }
+    }
+
+    public Task SaveAccent(Color color, CancellationToken ct) =>
+        StoreAccent($"#{color.R:X2}{color.G:X2}{color.B:X2}", ct);
+    
+    public Task ResetAccent(string hex, CancellationToken ct) =>
+        StoreAccent(hex, ct);
+
+    private async Task StoreAccent(string? hex, CancellationToken ct)
+    {
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+        
+        profile.AccentColor = hex;
+        await _profile.SaveAsync(profile, ct);
+        AccentThemes.Apply(hex);
     }
 }

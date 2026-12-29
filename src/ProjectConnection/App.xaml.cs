@@ -9,6 +9,9 @@ using ProjectConnection.Core.Services;
 using ProjectConnection.Helpers;
 using ProjectConnection.Services;
 using ProjectConnection.Storage.Context;
+using ProjectConnection.Storage.Models;
+using ProjectConnection.Storage.Persistence;
+using ProjectConnection.Themes;
 using Uno.Resizetizer;
 
 namespace ProjectConnection;
@@ -43,6 +46,8 @@ public partial class App : Application
     [SuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "Uno.Extensions APIs are used in a way that is safe for trimming in this template context.")]
     protected async override void OnLaunched(LaunchActivatedEventArgs args)
     {
+        var profile = await new JsonStore<Profile>("profile.json").LoadAsync(CancellationToken.None);
+        AccentThemes.Apply(profile?.AccentColor);
         Console.WriteLine("Initialize files");
         await DatabaseBootstrapper.InitializeAsync();
         Console.WriteLine("Initialize files done");

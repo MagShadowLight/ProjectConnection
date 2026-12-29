@@ -1,5 +1,6 @@
 using System.Text.Json;
 using ProjectConnection.Storage.Context;
+using ProjectConnection.Storage.Models;
 
 namespace ProjectConnection.Storage.Persistence;
 
@@ -16,7 +17,6 @@ public sealed class JsonStore<T>
     {
         _fileName = Path.Combine(_dir, fileName);
     }
-    
 
     public async Task<T?> LoadAsync(CancellationToken ct = default)
     {

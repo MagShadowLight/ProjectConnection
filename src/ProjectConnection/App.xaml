@@ -9,9 +9,12 @@
         <!-- Load WinUI resources -->
         <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
         <utum:MaterialToolkitTheme
-          xmlns:utum="using:Uno.Toolkit.UI.Material"
-          ColorOverrideSource="ms-appx:///Styles/ColorPaletteOverride.xaml">
-          <!-- NOTE: You can override the default Roboto font by providing your font assets here. -->
+          xmlns:utum="using:Uno.Toolkit.UI.Material">
+            <utum:MaterialToolkitTheme.Colors>
+                    <ut:ThemeColors xmlns:ut="using:Uno.Themes"
+                                    OverrideSource="ms-appx:///Styles/ColorPaletteOverride.xaml" />
+            </utum:MaterialToolkitTheme.Colors>
+            <!-- NOTE: You can override the default Roboto font by providing your font assets here. -->
           <!-- <utum:MaterialToolkitTheme.FontOverrideDictionary>
             <ResourceDictionary>
               <FontFamily x:Key="DefaultFontFamily">ms-appx:///Assets/Fonts/MyFont.ttf#MyFont</FontFamily>

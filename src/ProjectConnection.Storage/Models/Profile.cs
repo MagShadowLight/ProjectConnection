@@ -19,4 +19,8 @@ public class Profile
     /// The direction of the drawer.
     /// </summary>
     public int? DrawerOpenDirection { get; set; }
+    /// <summary>
+    /// The accent color of the interface.
+    /// </summary>
+    public string? AccentColor { get; set; }
 }

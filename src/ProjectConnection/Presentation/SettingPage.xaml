@@ -6,42 +6,50 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:utu="using:Uno.Toolkit.UI"
+    xmlns:components="using:ProjectConnection.Components"
     mc:Ignorable="d"
     Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
 
     <Grid utu:SafeArea.Insets="VisibleBounds">
-        <StackPanel>
-            <Button Content="Close" Command="{Binding CloseSetting}" />
-            <StackPanel Orientation="Vertical">
-                <StackPanel Spacing="8" Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" Text="Home Page:" />
-                    <ComboBox ItemsSource="{Binding HomePages}"
-                              utu:CommandExtensions.Command="{Binding SetHomePage}"
-                              utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
-                              SelectedItem="{Binding HomePage, Mode=TwoWay}"
-                              DisplayMemberPath="Name" />
-                </StackPanel>
-                <StackPanel Spacing="8" Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" Text="Drawer location:"></TextBlock>
-                    <ComboBox ItemsSource="{Binding DrawerLocations}"
-                              DisplayMemberPath="Label"
-                              SelectedValuePath="Direction"
-                              SelectedValue="{Binding SelectedDrawerLocation, Mode=TwoWay}"
-                              utu:CommandExtensions.Command="{Binding SetDrawerLocation}"/>
-                </StackPanel>
-                <StackPanel Spacing="8" Orientation="Horizontal">
-                    <TextBlock VerticalAlignment="Center" Text="Backup:" />
-                    <StackPanel Spacing="8">
-                        <Button Content="Backup locally" Command="{Binding Backup}"/>
-                        <Button Content="Restore Backup" Command="{Binding RestoreBackup}" />
+        <ScrollView>
+            <StackPanel>
+                <StackPanel>
+                    <Button Content="Close" Command="{Binding CloseSetting}" IsEnabled="{Binding IsNotBackup, Mode=OneWay }" />
+                    <StackPanel Orientation="Vertical">
+                        <StackPanel Spacing="8" Orientation="Horizontal">
+                            <TextBlock VerticalAlignment="Center" Text="Home Page:" />
+                            <ComboBox ItemsSource="{Binding HomePages}"
+                                      utu:CommandExtensions.Command="{Binding SetHomePage}"
+                                      utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
+                                      SelectedItem="{Binding HomePage, Mode=TwoWay}"
+                                      IsEnabled="{Binding IsNotBackup, Mode=OneWay}"
+                                      DisplayMemberPath="Name" />
+                        </StackPanel>
+                        <StackPanel Spacing="8" Orientation="Horizontal">
+                            <TextBlock VerticalAlignment="Center" Text="Drawer location:"></TextBlock>
+                            <ComboBox ItemsSource="{Binding DrawerLocations}"
+                                      DisplayMemberPath="Label"
+                                      SelectedValuePath="Direction"
+                                      SelectedValue="{Binding SelectedDrawerLocation, Mode=TwoWay}"
+                                      utu:CommandExtensions.Command="{Binding SetDrawerLocation}"
+                                      IsEnabled="{Binding IsNotBackup, Mode=OneWay}"/>
+                        </StackPanel>
+                        <components:AccentColorSelector />
+                        <StackPanel Spacing="8" Orientation="Horizontal">
+                            <TextBlock VerticalAlignment="Center" Text="Backup:" />
+                            <StackPanel Spacing="8">
+                                <Button Content="Backup locally" Command="{Binding Backup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}"/>
+                                <Button Content="Restore Backup" Command="{Binding RestoreBackup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock Margin="10" Text="{Binding BackupStatus, Mode=OneWay}" />
                     </StackPanel>
                 </StackPanel>
-                <TextBlock Margin="10" Text="{Binding BackupStatus, Mode=OneWay}" />
+                <StackPanel Spacing="8" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left">
+                    <TextBlock Text="Version: " />
+                    <TextBlock Text="{Binding AppVersion}"></TextBlock>
+                </StackPanel>
             </StackPanel>
-        </StackPanel>
-        <StackPanel Spacing="8" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left">
-            <TextBlock Text="Version: " />
-            <TextBlock Text="{Binding AppVersion}"></TextBlock>
-        </StackPanel>
+        </ScrollView>
     </Grid>
 </Page>
