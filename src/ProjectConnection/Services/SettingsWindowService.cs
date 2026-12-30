@@ -8,7 +8,8 @@ namespace ProjectConnection.Services;
 
 public sealed class SettingsWindowService(
     IServiceProvider services,
-    DispatchHelpers dispatcher)
+    DispatchHelpers dispatcher,
+    ThemeCoordinator themeCoordinator)
 {
     private Window? _mainWindow;
     private Window? _window;
@@ -23,20 +24,21 @@ public sealed class SettingsWindowService(
             return;
         }
 
-        var page = new SettingPage()
-        {
-            DataContext = services.GetRequiredService<MainViewModel>()
-        };
-
+        var page = new SettingPage();
+        
+        
         var window = new Window { Content = page };
+        var windowTheme = window.GetThemeService();
         window.Closed += (_, _) =>
         {
+            themeCoordinator.Unregister(windowTheme);
             if (ReferenceEquals(_window, window))
                 _window = null;
         };
-
         _window = window;
-        window.Activate();
+        _window.Activate();
+        themeCoordinator.Register(windowTheme);
+        page.DataContext = services.GetRequiredService<MainViewModel>();
 
         if (_mainWindow is not null)
             SetNativeOwner(_mainWindow, window);

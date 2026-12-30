@@ -1,0 +1,3 @@
+# Project-first explanations
+
+Before explaining project-specific behavior or recommending a fix, inspect the relevant project files first. Ground the explanation in evidence from the project's source code, configuration, tests, or documentation; cite relevant file paths and clearly identify anything that cannot be confirmed from the project. Do not modify project files unless the user explicitly asks for changes.

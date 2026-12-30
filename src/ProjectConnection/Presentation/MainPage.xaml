@@ -11,7 +11,7 @@
       NavigationCacheMode="Required"
       Background="{ThemeResource BackgroundBrush}">
   <Grid utu:SafeArea.Insets="VisibleBounds">
-      <utu:DrawerControl IsOpen="{Binding IsDrawerOpen, Mode=TwoWay}" IsLightDismissEnabled="True" EdgeSwipeDetectionLength="30" DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
+      <utu:DrawerControl DrawerBackground="{ThemeResource BackgroundBrush}" IsOpen="{Binding IsDrawerOpen, Mode=TwoWay}" IsLightDismissEnabled="True" EdgeSwipeDetectionLength="30" DrawerDepth="250" OpenDirection="{Binding SelectedDrawerLocation, Mode=TwoWay}" IsGestureEnabled="True">
         <utu:DrawerControl.Content>
             <Grid>
                 <Grid.RowDefinitions>
@@ -66,7 +66,6 @@
         </utu:DrawerControl.Content>
         <utu:DrawerControl.DrawerContent>
             <StackPanel>
-                <TextBlock Text="{Binding AppVersion}" />
                 <ComboBox ItemsSource="{Binding Pages}"
                           utu:CommandExtensions.Command="{Binding UpdatePage}"
                           utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
@@ -77,6 +76,7 @@
                     <Button Command="{Binding LoadNextPage}" Content="Forward" />
                 </StackPanel>
                 <Button Content="Settings" Command="{Binding OpenSetting}" />
+                <Button Content="About" Command="{Binding OpenAbout}" />
             </StackPanel>
         </utu:DrawerControl.DrawerContent>
       </utu:DrawerControl>

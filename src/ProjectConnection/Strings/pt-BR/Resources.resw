@@ -120,4 +120,10 @@
   <data name="ApplicationName" xml:space="preserve">
     <value>ProjectConnection-pt-BR</value>
   </data>
+  <data name="SettingPage.TextBlock.LanguageLabel.Text" xml:space="preserve">
+    <value>Idioma:</value>
+  </data>
+  <data name="LanguageRestartMessage" xml:space="preserve">
+    <value>Idioma salvo. Reinicie o aplicativo para aplicar a alteração.</value>
+  </data>
 </root>

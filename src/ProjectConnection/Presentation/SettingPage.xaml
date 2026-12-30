@@ -15,7 +15,8 @@
             <StackPanel>
                 <StackPanel>
                     <Button Content="Close" Command="{Binding CloseSetting}" IsEnabled="{Binding IsNotBackup, Mode=OneWay }" />
-                    <StackPanel Orientation="Vertical">
+                    <StackPanel Spacing="8" Orientation="Vertical">
+                        <TextBlock Margin="8" Text="{Binding SettingMessage}"></TextBlock>
                         <StackPanel Spacing="8" Orientation="Horizontal">
                             <TextBlock VerticalAlignment="Center" Text="Home Page:" />
                             <ComboBox ItemsSource="{Binding HomePages}"
@@ -35,6 +36,14 @@
                                       IsEnabled="{Binding IsNotBackup, Mode=OneWay}"/>
                         </StackPanel>
                         <components:AccentColorSelector />
+                        <components:FontSelector />
+                        <components:FontScaleSelector />
+                        <components:ThemeSelector />
+                        <components:LanguageSelector />
+                        <components:AgeGroupSelector />
+                        <Button Content="Reset to factory setting"
+                                Command="{Binding ResetFactorySetiing}"
+                                />
                         <StackPanel Spacing="8" Orientation="Horizontal">
                             <TextBlock VerticalAlignment="Center" Text="Backup:" />
                             <StackPanel Spacing="8">
@@ -44,10 +53,6 @@
                         </StackPanel>
                         <TextBlock Margin="10" Text="{Binding BackupStatus, Mode=OneWay}" />
                     </StackPanel>
-                </StackPanel>
-                <StackPanel Spacing="8" Orientation="Horizontal" VerticalAlignment="Bottom" HorizontalAlignment="Left">
-                    <TextBlock Text="Version: " />
-                    <TextBlock Text="{Binding AppVersion}"></TextBlock>
                 </StackPanel>
             </StackPanel>
         </ScrollView>

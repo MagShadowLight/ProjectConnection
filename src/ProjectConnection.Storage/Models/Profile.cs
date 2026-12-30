@@ -23,4 +23,9 @@ public class Profile
     /// The accent color of the interface.
     /// </summary>
     public string? AccentColor { get; set; }
+    public string? FontFamilyId { get; set; }
+    public int? FontScalePercent { get; set; }
+    public string? Theme { get; set; } = "system";
+    public string? Language { get; set; } = "en";
+    public string? AgeGroup { get; set; } = "Adult";
 }

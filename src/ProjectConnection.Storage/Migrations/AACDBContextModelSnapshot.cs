@@ -15,7 +15,7 @@ partial class AACDBContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261229022115_AddedAccentColor";
+    public override string LastMigrationId => "20261230205015_AddedAgeGroup";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -240,10 +240,25 @@ partial class AACDBContextModelSnapshot : ModelSnapshot
                 b.Property<string>("AccentColor")
                     .HasColumnType("TEXT");
 
+                b.Property<string>("AgeGroup")
+                    .HasColumnType("TEXT");
+
                 b.Property<int?>("DrawerOpenDirection")
                     .HasColumnType("INTEGER");
 
+                b.Property<string>("FontFamilyId")
+                    .HasColumnType("TEXT");
+
+                b.Property<int?>("FontScalePercent")
+                    .HasColumnType("INTEGER");
+
                 b.Property<Guid?>("HomePageId")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Language")
+                    .HasColumnType("TEXT");
+
+                b.Property<string>("Theme")
                     .HasColumnType("TEXT");
 
                 b.HasKey("Id");

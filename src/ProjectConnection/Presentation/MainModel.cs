@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using System.Globalization;
 using System.Runtime.InteropServices;
 using Windows.Storage.Pickers;
 using Windows.UI;
@@ -8,6 +9,7 @@ using ProjectConnection.Core.Actions;
 using ProjectConnection.Core.Services;
 using ProjectConnection.Helpers;
 using ProjectConnection.Messages;
+using ProjectConnection.Options;
 using ProjectConnection.Services;
 using ProjectConnection.Storage.Models;
 using ProjectConnection.Storage.Persistence;
@@ -32,6 +34,9 @@ public partial record MainModel
     private readonly LocalBackupService _localBackupService;
     private readonly BackupProtectionDialogService _backupProtectionDialogService;
     private readonly PasswordDialogService _passwordDialogService;
+    private readonly ThemeCoordinator _themeService;
+    private readonly ILocalizationService _localizationService;
+    private readonly IStringLocalizer _localizer;
     // Windows
     private Window _settingWindow;
     private JsonStore<Profile> _profile = new JsonStore<Profile>("profile.json");
@@ -48,11 +53,14 @@ public partial record MainModel
         IMessenger messenger,
         LocalBackupService localBackupService,
         BackupProtectionDialogService backupProtectionDialogService,
-        PasswordDialogService passwordDialogService)
+        PasswordDialogService passwordDialogService,
+        ThemeCoordinator themeService,
+        ILocalizationService localizationService)
     {
         Title = "Main";
         Title += $" - {localizer["ApplicationName"]}";
         Title += $" - {appInfo?.Value?.Environment}";
+        AppName = appInfo?.Value?.AppName;
         AppVersion = appInfo?.Value?.AppVersion;
         _buttonService = buttonService;
         _pageService = pageService;
@@ -66,15 +74,25 @@ public partial record MainModel
         _localBackupService = localBackupService;
         _backupProtectionDialogService = backupProtectionDialogService;
         _passwordDialogService = passwordDialogService;
+        _themeService = themeService;
+        _localizationService = localizationService;
+        _localizer = localizer;
+        _logger.LogInformation("MainModel created: {Id}",
+            System.Runtime.CompilerServices.RuntimeHelpers.GetHashCode(this));
     }
+
+    
     private Stack<Page> _backPage = new Stack<Page>();
     private Stack<Page> _forwardPage = new Stack<Page>();
     private Page? _lastPage;
+    public string? AppName { get; }
     public string? AppVersion { get; }
     public string? Title { get; }
     public IState<bool> IsNotBackup => State.Value(this, () => true);
     
     public IState<String> Message => State.Value(this, () => "");
+    public IState<String> SettingMessage => State.Value(this, () => "");
+    
     
     public IState<bool> IsDrawerOpen => State.Value(this, () => false);
     public IState<string> BackupStatus => State.Value(this, () => string.Empty);
@@ -118,7 +136,7 @@ public partial record MainModel
             return null;
         var page = pages.FirstOrDefault(page => page.Id.Equals(profile.HomePageId.Value));
         return page;
-    });
+    }).ForEach<Page>(SetHomePage);
     public IListFeed<DrawerLocationOptions> DrawerLocations => ListFeed.Async(_ => ValueTask.FromResult<IImmutableList<DrawerLocationOptions>>(
         ImmutableList.Create(
             new DrawerLocationOptions(DrawerOpenDirection.Right, "Left"), 
@@ -127,13 +145,122 @@ public partial record MainModel
             new DrawerLocationOptions(DrawerOpenDirection.Up, "Bottom"))));
     
     public IListFeed<Page> Pages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList());
-    public IListFeed<Page> HomePages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList());
+    public IListFeed<Page> HomePages => ListFeed.Async(async ct => (await _pageService.GetAll(ct)).ToImmutableList()).Selection(HomePage);
     
     public IState<ImmutableList<ButtonPlacement>> Buttons => State.Async(this, async ct =>
     {
         var page = await Page;
         return await LoadButtons(page, ct);
     });
+
+    public IListFeed<FontChoice> FontChoices =>
+        ListFeed.Async(async ct => FontThemes.FontOptions).Selection(SelectedFont);
+    public IState<FontChoice> SelectedFont => State<FontChoice>.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        return FontThemes.FontOptions.FirstOrDefault(font => font.Id.Equals(profile?.FontFamilyId)) ?? FontThemes.FontOptions[0];
+    }).ForEach<FontChoice>(SetFont);
+    
+    public IListFeed<FontScaleChoice> FontScaleChoices =>
+        ListFeed.Async(async ct => FontThemes.FontScaleOptions).Selection(SelectedFontScale);
+
+    public IListFeed<Theme> ThemeChoices =>
+        ListFeed.Async(async ct => ThemeChoice.Options);
+
+    public IState<string> SelectedThemeId => State<string>.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        var savedId = profile?.Theme?.Trim().ToLowerInvariant();
+        return ThemeChoice.Options.FirstOrDefault(theme => theme.Selected == savedId)?.Selected
+               ?? "system";
+    });
+
+    public async ValueTask SetTheme(Theme? choice, CancellationToken ct)
+    {
+        _logger.LogInformation("Setting theme to {Theme}", choice?.Selected);
+        if (choice is null)
+            return;
+
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+
+        profile.Theme = choice.Selected;
+        await _profile.SaveAsync(profile, ct);
+        await _themeService.SetThemeAsync(choice.Themes);
+    }
+    public IListFeed<string> AgeGroupChoices => ListFeed.Async(async ct => AgeOptions.AgeGroupOptions);
+    public IState<string> SelectedAgeGroup => State<string>.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        return profile?.AgeGroup ?? AgeOptions.AgeGroupOptions[0];
+    });
+    
+    public async ValueTask SetAgeGroup(string ageGroup, CancellationToken ct)
+    {
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+        profile.AgeGroup = ageGroup;
+        await _profile.SaveAsync(profile, ct);
+    }
+
+    public IState<FontScaleChoice> SelectedFontScale => State<FontScaleChoice>.Async(this, async ct =>
+    {
+        var profile = await _profile.LoadAsync(ct);
+        return FontThemes.FontScaleOptions.FirstOrDefault(scale => scale.Percent.Equals(profile?.FontScalePercent)) ?? FontThemes.FontScaleOptions[0];
+    }).ForEach<FontScaleChoice>(SetFontScale);
+
+    private async ValueTask SetFontScale(FontScaleChoice? scale, CancellationToken ct)
+    {
+        if (scale is null)
+            return;
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+
+        profile.FontScalePercent = scale?.Percent;
+        await _profile.SaveAsync(profile, ct);
+        await SettingMessage.UpdateAsync(_ => $"Font have been changed. Please restart the app to apply!", CancellationToken.None);
+        _messenger.Send(new SettingsChangedMessage(profile));
+    }
+
+    public IListFeed<CultureInfo> LanguageChoices =>
+        ListFeed.Async(async ct => _localizationService.SupportedCultures.ToImmutableList());
+    
+    public IState<string> SelectedLanguage => State<string>
+        .Async(this, async ct =>
+        {
+            var profile = await _profile.LoadAsync(ct);
+            var supported = _localizationService.SupportedCultures;
+            return supported.FirstOrDefault(culture => string.Equals(
+                culture.Name, profile?.Language, StringComparison.OrdinalIgnoreCase))?.Name
+                ?? supported.FirstOrDefault(culture =>
+                    string.Equals(culture.Name, _localizationService.CurrentCulture.Name,
+                        StringComparison.OrdinalIgnoreCase))?.Name
+                ?? supported.FirstOrDefault(culture => culture.Name == "en")?.Name
+                ?? supported.First().Name;
+        });
+    
+    public async ValueTask SetLanguage(CultureInfo? selected, CancellationToken ct)
+    {
+        _logger.LogInformation($"Firing SetLanguage with {selected?.Name}");
+        if (selected is null)
+            return;
+        var culture = _localizationService.SupportedCultures.FirstOrDefault(name => 
+            string.Equals(name.Name, selected.Name, StringComparison.OrdinalIgnoreCase));
+        if (culture is null)
+            return;
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+        if (string.Equals(profile.Language, culture.Name, StringComparison.OrdinalIgnoreCase))
+            return;
+        profile.Language = culture.Name;
+        await _profile.SaveAsync(profile, ct);
+        await _localizationService.SetCurrentCultureAsync(culture);
+        await SettingMessage.UpdateAsync(_ => _localizer["LanguageRestartMessage"], CancellationToken.None);
+    }
 
     public async ValueTask TriggerDrawer(CancellationToken ct) => await IsDrawerOpen.UpdateAsync(isOpen => !isOpen, ct);
     
@@ -231,7 +358,7 @@ public partial record MainModel
         return immutablePlacements;
     }
     
-    public async Task SetHomePage(Page? selectedPage, CancellationToken ct)
+    public async ValueTask SetHomePage(Page? selectedPage, CancellationToken ct)
     {
         _logger.LogInformation($"SetHomePage fired with {selectedPage?.Name}");
         var json = new JsonStore<Profile>("profile.json");
@@ -287,6 +414,7 @@ public partial record MainModel
             if (OperatingSystem.IsWindows() || OperatingSystem.IsLinux() || OperatingSystem.IsMacOS())
             {
                 _logger.LogInformation($"Opening Setting on {Environment.OSVersion.Platform} in a new windows");
+                await SettingMessage.UpdateAsync(_ => "", CancellationToken.None);
                 await _settingsWindowService.OpenAsync();
                 _logger.LogInformation($"Settings opened");
             }
@@ -450,5 +578,48 @@ public partial record MainModel
         profile.AccentColor = hex;
         await _profile.SaveAsync(profile, ct);
         AccentThemes.Apply(hex);
+    }
+    public async ValueTask SetFont(FontChoice? choice, CancellationToken ct)
+    {
+        if (choice is null)
+            return;
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+
+        profile.FontFamilyId = choice?.Id;
+        await _profile.SaveAsync(profile, ct);
+        FontThemes.ApplyScale(profile.FontScalePercent ?? 100, profile.FontFamilyId);
+        await SettingMessage.UpdateAsync(_ => $"Font have been changed. Please restart the app to apply!", CancellationToken.None);
+        _messenger.Send(new SettingsChangedMessage(profile));
+    }
+    
+    public async Task OpenAbout(CancellationToken ct)
+    {
+        await _navigator.NavigateRouteAsync(this, "About", cancellation: ct);
+    }
+    
+    public async Task CloseAbout(CancellationToken ct)
+    {
+        await _navigator.NavigateBackAsync(ct);
+    }
+
+    public async Task ResetFactorySetiing(CancellationToken ct)
+    {
+        var profile = await _profile.LoadAsync(ct);
+        if (profile is null)
+            return;
+        profile.AccentColor = "#5946d2";
+        profile.FontFamilyId = "roboto";
+        profile.FontScalePercent = 100;
+        profile.AgeGroup = "Adult";
+        profile.DrawerOpenDirection = 0;
+        profile.Theme = "system";
+        profile.Language = "en";
+        await _profile.SaveAsync(profile, ct);
+        AccentThemes.Apply(profile.AccentColor);
+        FontThemes.ApplyScale(profile.FontScalePercent ?? 100, profile.FontFamilyId);
+        await SettingMessage.UpdateAsync(_ => $"Factory settings have been reset. Please restart the app to apply!", CancellationToken.None);
+        _messenger.Send(new SettingsChangedMessage(profile));
     }
 }
