@@ -266,6 +266,8 @@ Generated_Code/
 # because we have git ;-)
 _UpgradeReport_Files/
 Backup*/
+!ProjectConnection.Tests/BackupTest/
+!ProjectConnection.Tests/BackupTest/**
 UpgradeLog*.XML
 UpgradeLog*.htm
 ServiceFabricBackup/

@@ -12,7 +12,7 @@
 
     <Grid>
         <StackPanel Spacing="8" Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Text="Age Group: " />
+            <TextBlock x:Uid="SettingPage.TextBlock.AgeGroupLabel" VerticalAlignment="Center" />
             <ComboBox ItemsSource="{Binding AgeGroupChoices}"
                       SelectedItem="{Binding SelectedAgeGroup, Mode=TwoWay}"
                       utu:CommandExtensions.Command="{Binding SetAgeGroup}"

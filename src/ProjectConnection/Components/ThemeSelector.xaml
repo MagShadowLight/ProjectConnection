@@ -12,7 +12,7 @@
 
     <Grid>
         <StackPanel Spacing="8" Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Text="Theme: " />
+            <TextBlock x:Uid="SettingPage.TextBlock.ThemeLabel" VerticalAlignment="Center" />
             <ComboBox ItemsSource="{Binding ThemeChoices}"
                       DisplayMemberPath="Name"
                       SelectedValuePath="Selected"

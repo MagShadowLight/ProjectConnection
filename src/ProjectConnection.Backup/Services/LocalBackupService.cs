@@ -15,6 +15,20 @@ namespace ProjectConnection.Backup.Services;
 
 public class LocalBackupService : IBackupService
 {
+    private readonly Func<string, string, CancellationToken, Task> _backupDatabase;
+    private readonly Action<string, string> _moveDirectory;
+
+    public LocalBackupService() : this(DatabaseHelpers.BackupDatabase, Directory.Move)
+    {
+    }
+
+    internal LocalBackupService(
+        Func<string, string, CancellationToken, Task> backupDatabase,
+        Action<string, string> moveDirectory)
+    {
+        _backupDatabase = backupDatabase;
+        _moveDirectory = moveDirectory;
+    }
 
     private static readonly JsonSerializerOptions ProfileJsonOptions = new()
     {
@@ -34,11 +48,14 @@ public class LocalBackupService : IBackupService
         {
             await DatabaseHelpers.BackupDatabase(ProjectConnectionFilePaths.DatabasePath, Path.Combine(stagingDir, "Disability.db"), ct);
             File.Copy(profilePath, distProfilePath, true);
-            foreach (var file in Directory.EnumerateFiles(photoPath, "*"))
+            if (Directory.Exists(photoPath))
             {
-                if (!Directory.Exists(distPhotoPath))
-                    Directory.CreateDirectory(distPhotoPath);
-                File.Copy(file, Path.Combine(distPhotoPath, Path.GetFileName(file)), true);
+                foreach (var file in Directory.EnumerateFiles(photoPath, "*"))
+                {
+                    if (!Directory.Exists(distPhotoPath))
+                        Directory.CreateDirectory(distPhotoPath);
+                    File.Copy(file, Path.Combine(distPhotoPath, Path.GetFileName(file)), true);
+                }
             }
 
             var archivePath = Path.Combine(dstpath, $"Backup-{DateTime.UtcNow:yyyyMMdd-hh_mm_ss}.connectionbackup");
@@ -73,42 +90,146 @@ public class LocalBackupService : IBackupService
 
     public async Task RestoreBackup(string path, string password, CancellationToken ct)
     {
+        var stagingDir = Path.Combine(Path.GetTempPath(), $"Backup-{DateTime.UtcNow:yyyyMMdd-hh_mm_ss}");
+        Exception? restoreFailure = null;
+
         try
         {
-            var stagingDir = Path.Combine(Path.GetTempPath(), $"Backup-{DateTime.UtcNow:yyyyMMdd-hh_mm_ss}");
-            if (!Directory.Exists(stagingDir))
-                Directory.CreateDirectory(stagingDir);
             var isEncrypted = IsPasswordProtected(path);
+            await ValidateBackup(path, isEncrypted, password, ct);
+
+            var archiveDir = Path.Combine(stagingDir, "archive");
+            Directory.CreateDirectory(archiveDir);
             if (isEncrypted)
-                await ZipFile.ExtractToDirectoryAsync(path, stagingDir, new ZipExtractionOptions
+                await ZipFile.ExtractToDirectoryAsync(path, archiveDir, new ZipExtractionOptions
                 {
                     Password = password.AsMemory()
                 }, ct);
             else
-                await ZipFile.ExtractToDirectoryAsync(path, stagingDir, ct);
-            var archiveDir = stagingDir;
-            if (!Directory.Exists(archiveDir))
-                throw new Exception("The backup archive is invalid!");
+                await ZipFile.ExtractToDirectoryAsync(path, archiveDir, ct);
+
             var profilePath = Path.Combine(archiveDir, "profile.json");
             var databasePath = Path.Combine(archiveDir, "Disability.db");
             var photoPath = Path.Combine(archiveDir, "Photos");
-            File.Move(profilePath,
-                Path.Combine(ProjectConnectionFilePaths.ConfigsDirectory, Path.GetFileName(profilePath)), true);
-            await DatabaseHelpers.BackupDatabase(databasePath, ProjectConnectionFilePaths.DatabasePath, ct);
-            if (Directory.Exists(ProjectConnectionFilePaths.PhotoDirectory))
-                Directory.Delete(ProjectConnectionFilePaths.PhotoDirectory, true);
-            Directory.CreateDirectory(ProjectConnectionFilePaths.PhotoDirectory);
-            foreach (var file in Directory.EnumerateFiles(photoPath))
+
+            if (!File.Exists(profilePath) || !File.Exists(databasePath))
+                throw new InvalidDataException("The backup archive is invalid.");
+            if (File.Exists(photoPath))
+                throw new InvalidDataException("The backup archive is invalid.");
+
+            var profileDestination = Path.Combine(
+                ProjectConnectionFilePaths.ConfigsDirectory, Path.GetFileName(profilePath));
+            var databaseDestination = ProjectConnectionFilePaths.DatabasePath;
+            var photosDestination = ProjectConnectionFilePaths.PhotoDirectory;
+            var archiveHasPhotos = Directory.Exists(photoPath);
+            if (archiveHasPhotos && File.Exists(photosDestination))
+                throw new InvalidDataException("The existing photos path is not a directory.");
+
+            var rollbackDir = Path.Combine(stagingDir, "rollback");
+            Directory.CreateDirectory(rollbackDir);
+            var rollbackProfilePath = Path.Combine(rollbackDir, "profile.json");
+            var rollbackDatabasePath = Path.Combine(rollbackDir, "Disability.db");
+            var rollbackPhotosPath = Path.Combine(rollbackDir, "Photos");
+            var restorePhotosPath = Path.Combine(rollbackDir, "RestorePhotos");
+
+            var hadProfile = File.Exists(profileDestination);
+            if (hadProfile)
+                File.Copy(profileDestination, rollbackProfilePath);
+
+            var hadDatabase = File.Exists(databaseDestination);
+            if (hadDatabase)
+                await _backupDatabase(databaseDestination, rollbackDatabasePath, ct);
+
+            var hadPhotos = Directory.Exists(photosDestination);
+            if (archiveHasPhotos)
             {
-                File.Move(file, Path.Combine(ProjectConnectionFilePaths.PhotoDirectory, Path.GetFileName(file)), true);
+                if (hadPhotos)
+                    CopyDirectory(photosDestination, rollbackPhotosPath);
+                CopyTopLevelFiles(photoPath, restorePhotosPath);
             }
 
-            Directory.Delete(archiveDir, true);
+            try
+            {
+                File.Copy(profilePath, profileDestination, true);
+                await _backupDatabase(databasePath, databaseDestination, ct);
+
+                if (archiveHasPhotos)
+                {
+                    if (Directory.Exists(photosDestination))
+                        Directory.Delete(photosDestination, true);
+                    _moveDirectory(restorePhotosPath, photosDestination);
+                }
+            }
+            catch (Exception commitException)
+            {
+                try
+                {
+                    if (hadProfile)
+                        File.Copy(rollbackProfilePath, profileDestination, true);
+                    else if (File.Exists(profileDestination))
+                        File.Delete(profileDestination);
+
+                    if (hadDatabase)
+                        await _backupDatabase(rollbackDatabasePath, databaseDestination, CancellationToken.None);
+                    else if (File.Exists(databaseDestination))
+                        File.Delete(databaseDestination);
+
+                    if (archiveHasPhotos)
+                    {
+                        if (Directory.Exists(photosDestination))
+                            Directory.Delete(photosDestination, true);
+                        if (hadPhotos)
+                            _moveDirectory(rollbackPhotosPath, photosDestination);
+                    }
+                }
+                catch (Exception rollbackException)
+                {
+                    throw new AggregateException(
+                        "Restore failed and existing data could not be fully restored.",
+                        commitException, rollbackException);
+                }
+
+                throw;
+            }
+        }
+        catch (OperationCanceledException ex)
+        {
+            restoreFailure = ex;
+            throw;
         }
         catch (Exception ex)
         {
+            restoreFailure = ex;
             throw new Exception($"Failed to restore backup. Reason: {ex.Message}", ex);
         }
+        finally
+        {
+            try
+            {
+                if (Directory.Exists(stagingDir))
+                    Directory.Delete(stagingDir, true);
+            }
+            catch when (restoreFailure is not null)
+            {
+                
+            }
+        }
+    }
+
+    private static void CopyTopLevelFiles(string sourceDirectory, string destinationDirectory)
+    {
+        Directory.CreateDirectory(destinationDirectory);
+        foreach (var file in Directory.EnumerateFiles(sourceDirectory))
+            File.Copy(file, Path.Combine(destinationDirectory, Path.GetFileName(file)), true);
+    }
+
+    private static void CopyDirectory(string sourceDirectory, string destinationDirectory)
+    {
+        Directory.CreateDirectory(destinationDirectory);
+        foreach (var file in Directory.EnumerateFiles(sourceDirectory))
+            File.Copy(file, Path.Combine(destinationDirectory, Path.GetFileName(file)), true);
+        foreach (var directory in Directory.EnumerateDirectories(sourceDirectory))
+            CopyDirectory(directory, Path.Combine(destinationDirectory, Path.GetFileName(directory)));
     }
 
     public async Task ValidateBackup(string path, bool isEncrypt = false, string password = "", CancellationToken ct = default)
@@ -167,10 +288,11 @@ public class LocalBackupService : IBackupService
             throw new InvalidDataException($"Backup validation failed: contain invalid profile.");
     }
 
-    public async void DeleteOldBackup(int days, CancellationToken ct)
-    {
-        throw new NotImplementedException();
-    }
+    // TODO: Might use it for automatic backup creation and deletion before Release 1.0
+    // public async void DeleteOldBackup(int days, CancellationToken ct)
+    // {
+    //     throw new NotImplementedException();
+    // }
 
     public static bool IsPasswordProtected(string path)
     {

@@ -120,10 +120,82 @@
   <data name="ApplicationName" xml:space="preserve">
     <value>ProjectConnection-pt-BR</value>
   </data>
+  <data name="MainPage.Button.BackButton.Content" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="MainPage.Button.ForwardButton.Content" xml:space="preserve">
+    <value>Avançar</value>
+  </data>
+  <data name="MainPage.Button.SettingButton.Content" xml:space="preserve">
+    <value>Configurações</value>
+  </data>
+  <data name="MainPage.Button.AboutButton.Content" xml:space="preserve">
+    <value>Sobre</value>
+  </data>
+  <data name="SettingPage.Button.CloseButton.Content" xml:space="preserve">
+    <value>Fechar</value>
+  </data>
+  <data name="SettingPage.TextBlock.HomePageLabel.Text" xml:space="preserve">
+    <value>Página inicial:</value>
+  </data>
+  <data name="SettingPage.TextBlock.DrawerLocationLabel.Text" xml:space="preserve">
+    <value>Posição do menu lateral:</value>
+  </data>
+  <data name="SettingPage.TextBlock.AccentColorLabel.Text" xml:space="preserve">
+    <value>Cor de destaque:</value>
+  </data>
+  <data name="SettingPage.TextBlock.FontLabel.Text" xml:space="preserve">
+    <value>Fonte:</value>
+  </data>
+  <data name="SettingPage.TextBlock.FontScaleLabel.Text" xml:space="preserve">
+    <value>Escala da fonte:</value>
+  </data>
+  <data name="SettingPage.TextBlock.ThemeLabel.Text" xml:space="preserve">
+    <value>Tema:</value>
+  </data>
+  <data name="SettingPage.TextBlock.AgeGroupLabel.Text" xml:space="preserve">
+    <value>Faixa etária:</value>
+  </data>
+  <data name="SettingPage.TextBlock.BackupLabel.Text" xml:space="preserve">
+    <value>Backup:</value>
+  </data>
+  <data name="SettingPage.Button.BackupLocalButton.Content" xml:space="preserve">
+    <value>Fazer backup local</value>
+  </data>
+  <data name="SettingPage.Button.RestoreBackupButton.Content" xml:space="preserve">
+    <value>Restaurar backup</value>
+  </data>
+  <data name="SettingPage.Button.ResetFactorySettingButton.Content" xml:space="preserve">
+    <value>Redefinir para as configurações de fábrica</value>
+  </data>
   <data name="SettingPage.TextBlock.LanguageLabel.Text" xml:space="preserve">
     <value>Idioma:</value>
   </data>
   <data name="LanguageRestartMessage" xml:space="preserve">
     <value>Idioma salvo. Reinicie o aplicativo para aplicar a alteração.</value>
+  </data>
+  <data name="AboutPage.Button.BackButton.Content" xml:space="preserve">
+    <value>Voltar</value>
+  </data>
+  <data name="BackupDialog.TextBlock.EncryptQuestion.Text" xml:space="preserve">
+    <value>Escolha se deseja criptografar este backup.</value>
+  </data>
+  <data name="BackupDialog.CheckBox.EncryptCheckBox.Content" xml:space="preserve">
+    <value>Criptografar backup</value>
+  </data>
+  <data name="BackupDialog.TextBlock.PasswordLabel.Text" xml:space="preserve">
+    <value>Senha</value>
+  </data>
+  <data name="BackupDialog.TextBlock.ConfirmPasswordLabel.Text" xml:space="preserve">
+    <value>Confirmar senha</value>
+  </data>
+  <data name="BackupDialog.TextBlock.PasswordErrorLabel.Text" xml:space="preserve">
+    <value>As senhas não coincidem.</value>
+  </data>
+  <data name="ConfirmationDialog.TextBlock.ConfirmationLabel.Text" xml:space="preserve">
+    <value>Tem certeza de que deseja restaurar as configurações para os padrões de fábrica?</value>
+  </data>
+  <data name="PasswordDialog.TextBlock.PasswordLabel.Text" xml:space="preserve">
+    <value>Este arquivo ZIP está protegido. Digite a senha para descriptografá-lo.</value>
   </data>
 </root>

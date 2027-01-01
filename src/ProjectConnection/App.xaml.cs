@@ -45,15 +45,21 @@ public partial class App : Application
         host.Services.GetRequiredService<PasswordDialogService>().SetXamlRoot(xamlRoot);
     }
 
+    internal void SetConfirmationDialogXamlRoot(XamlRoot xamlRoot)
+    {
+        var host = Host ?? throw new InvalidOperationException("The app host has not been initialized.");
+        host.Services.GetRequiredService<ConfirmationDialogService>().SetXamlRoot(xamlRoot);
+    }
+
     [SuppressMessage("Trimming", "IL2026:Members annotated with 'RequiresUnreferencedCodeAttribute' require dynamic access otherwise can break functionality when trimming application code", Justification = "Uno.Extensions APIs are used in a way that is safe for trimming in this template context.")]
     protected async override void OnLaunched(LaunchActivatedEventArgs args)
     {
-        var profile = await new JsonStore<Profile>("profile.json").LoadAsync(CancellationToken.None);
-        AccentThemes.Apply(profile?.AccentColor);
-        FontThemes.ApplyScale(profile?.FontScalePercent ?? 100, profile?.FontFamilyId);
         Console.WriteLine("Initialize files");
         await DatabaseBootstrapper.InitializeAsync();
         Console.WriteLine("Initialize files done");
+        var profile = await new JsonStore<Profile>("profile.json").LoadAsync(CancellationToken.None);
+        AccentThemes.Apply(profile?.AccentColor);
+        FontThemes.ApplyScale(profile?.FontScalePercent ?? 100, profile?.FontFamilyId);
         string[] supportedLanguages = ["en", "es", "fr", "pt-BR"];
         if (profile?.Language is { } language &&
             supportedLanguages.Contains(language, StringComparer.OrdinalIgnoreCase))
@@ -122,6 +128,9 @@ public partial class App : Application
                     services.AddTransient<DispatchHelpers>();
                     services.AddSingleton<BackupProtectionDialogService>();
                     services.AddSingleton<PasswordDialogService>();
+                    services.AddSingleton<ConfirmationDialogService>();
+                    services.AddSingleton<IConfirmationDialogService>(provider =>
+                        provider.GetRequiredService<ConfirmationDialogService>());
                     services.AddSingleton<SettingsWindowService>();
                     services.AddSingleton<IMessenger>(WeakReferenceMessenger.Default);
                     services.AddTransient<LocalBackupService>();

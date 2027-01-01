@@ -7,6 +7,7 @@ namespace ProjectConnection.Storage.Models;
 /// </summary>
 public class Profile
 {
+    public const string DefaultAgeGroup = "Adult";
     /// <summary>
     /// The unique identifier of the profile.
     /// </summary>
@@ -27,5 +28,5 @@ public class Profile
     public int? FontScalePercent { get; set; }
     public string? Theme { get; set; } = "system";
     public string? Language { get; set; } = "en";
-    public string? AgeGroup { get; set; } = "Adult";
+    public string? AgeGroup { get; set; } = DefaultAgeGroup;
 }

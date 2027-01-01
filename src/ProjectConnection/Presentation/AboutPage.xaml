@@ -10,7 +10,7 @@
 
     <Grid utu:SafeArea.Insets="VisibleBounds">
         <StackPanel Spacing="8">
-            <Button Command="{Binding CloseAbout}" Content="Back" />
+            <Button x:Uid="AboutPage.Button.BackButton" Command="{Binding CloseAbout}" Content="Back" />
             <StackPanel Spacing="8" HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock FontWeight="Bold" Text="{Binding AppName}" />
                 <TextBlock>

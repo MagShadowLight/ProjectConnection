@@ -12,7 +12,7 @@
 
     <Grid>
         <StackPanel Spacing="8" Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Text="Font: " />
+            <TextBlock x:Uid="SettingPage.TextBlock.FontLabel" VerticalAlignment="Center" />
             <ComboBox ItemsSource="{Binding FontChoices}"
                       DisplayMemberPath="Label"
                       IsEnabled="{Binding IsNotBackup}" />

@@ -30,6 +30,7 @@ public sealed partial class SettingPage : Page
         var app = (ProjectConnection.App)Application.Current;
         app.SetBackupProtectionDialogXamlRoot(XamlRoot!);
         app.SetPasswordDialogXamlRoot(XamlRoot!);
+        app.SetConfirmationDialogXamlRoot(XamlRoot!);
     }
 }
 

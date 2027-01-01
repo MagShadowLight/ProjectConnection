@@ -11,7 +11,7 @@
 
     <Grid>
         <StackPanel Spacing="8">
-            <TextBlock Text="Accent Color:" />
+            <TextBlock x:Uid="SettingPage.TextBlock.AccentColorLabel" />
             <ColorPicker x:Name="AccentPicker" IsAlphaSliderVisible="False" IsAlphaTextInputVisible="False" IsColorChannelTextInputVisible="False" IsHexInputVisible="False" IsColorPreviewVisible="False" IsAlphaEnabled="False" HorizontalAlignment="Left" Color="{Binding AccentColor, Mode=TwoWay}" />
             <StackPanel Spacing="8" Orientation="Horizontal">
                 <Button Content="Apply" Command="{Binding SaveAccent}" CommandParameter="{Binding Color, ElementName=AccentPicker}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}" />

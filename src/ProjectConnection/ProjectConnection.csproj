@@ -61,9 +61,21 @@
     <ProjectReference Include="..\ProjectConnection.Storage\ProjectConnection.Storage.csproj" />
   </ItemGroup>
   <ItemGroup>
-    <None Update="Configs\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Update="Query\**\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
-    <None Update="Data\**\*.db" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <Content Remove="Configs\**\*" />
+    <None Remove="Configs\**\*" />
+    <Content Include="Configs\**\*" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest">
+      <Link>Configs\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Content>
+    <Content Remove="Query\**\*.sql" />
+    <None Remove="Query\**\*.sql" />
+    <Content Include="Query\**\*.sql" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest">
+      <Link>Query\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Content>
+    <Content Remove="Data\**\*.db" />
+    <None Remove="Data\**\*.db" />
+    <Content Include="Data\**\*.db" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest">
+      <Link>Data\%(RecursiveDir)%(Filename)%(Extension)</Link>
+    </Content>
     <AndroidAsset Include="Configs\**\*" />
     <AndroidAsset Include="Query\**\*.sql" />
     <AndroidAsset Include="Data\**\*" />

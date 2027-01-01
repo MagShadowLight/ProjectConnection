@@ -12,7 +12,6 @@
 
     <ItemGroup>
       <PackageReference Include="Dapper" />
-      <PackageReference Include="System.Data.SQLite" />
     </ItemGroup>
 
 </Project>

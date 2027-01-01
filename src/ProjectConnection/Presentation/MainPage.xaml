@@ -8,6 +8,7 @@
       xmlns:muvx="using:Uno.Extensions.Reactive.UI"
       xmlns:i="using:Microsoft.Xaml.Interactivity"
       xmlns:core="using:Microsoft.Xaml.Interactions.Core"
+      xmlns:components="using:ProjectConnection.Components"
       NavigationCacheMode="Required"
       Background="{ThemeResource BackgroundBrush}">
   <Grid utu:SafeArea.Insets="VisibleBounds">
@@ -72,11 +73,11 @@
                           SelectedItem="{Binding Page, Mode=TwoWay}"
                           DisplayMemberPath="Name"/>
                 <StackPanel Orientation="Horizontal">
-                    <Button Command="{Binding LoadPreviousPage}" Content="Back" />
-                    <Button Command="{Binding LoadNextPage}" Content="Forward" />
+                    <Button x:Uid="MainPage.Button.BackButton" Command="{Binding LoadPreviousPage}" Content="Back" />
+                    <Button x:Uid="MainPage.Button.ForwardButton" Command="{Binding LoadNextPage}" Content="Forward" />
                 </StackPanel>
-                <Button Content="Settings" Command="{Binding OpenSetting}" />
-                <Button Content="About" Command="{Binding OpenAbout}" />
+                <Button x:Uid="MainPage.Button.SettingButton" Content="Settings" Command="{Binding OpenSetting}" />
+                <Button x:Uid="MainPage.Button.AboutButton" Content="About" Command="{Binding OpenAbout}" />
             </StackPanel>
         </utu:DrawerControl.DrawerContent>
       </utu:DrawerControl>

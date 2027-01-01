@@ -17,6 +17,10 @@
     </ItemGroup>
 
     <ItemGroup>
+      <InternalsVisibleTo Include="ProjectConnection.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
       <PackageReference Include="SharpZipLib" />
     </ItemGroup>
 

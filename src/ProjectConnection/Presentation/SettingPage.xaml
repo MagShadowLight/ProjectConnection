@@ -14,11 +14,11 @@
         <ScrollView>
             <StackPanel>
                 <StackPanel>
-                    <Button Content="Close" Command="{Binding CloseSetting}" IsEnabled="{Binding IsNotBackup, Mode=OneWay }" />
+                    <Button x:Uid="SettingPage.Button.CloseButton" Content="Close" Command="{Binding CloseSetting}" IsEnabled="{Binding IsNotBackup, Mode=OneWay }" />
                     <StackPanel Spacing="8" Orientation="Vertical">
                         <TextBlock Margin="8" Text="{Binding SettingMessage}"></TextBlock>
                         <StackPanel Spacing="8" Orientation="Horizontal">
-                            <TextBlock VerticalAlignment="Center" Text="Home Page:" />
+                            <TextBlock x:Uid="SettingPage.TextBlock.HomePageLabel" VerticalAlignment="Center" Text="Home Page:" />
                             <ComboBox ItemsSource="{Binding HomePages}"
                                       utu:CommandExtensions.Command="{Binding SetHomePage}"
                                       utu:CommandExtensions.CommandParameter="{Binding SelectedItem, RelativeSource={RelativeSource Self}}"
@@ -27,7 +27,7 @@
                                       DisplayMemberPath="Name" />
                         </StackPanel>
                         <StackPanel Spacing="8" Orientation="Horizontal">
-                            <TextBlock VerticalAlignment="Center" Text="Drawer location:"></TextBlock>
+                            <TextBlock x:Uid="SettingPage.TextBlock.DrawerLocationLabel" Text="Drawer location:" VerticalAlignment="Center" />
                             <ComboBox ItemsSource="{Binding DrawerLocations}"
                                       DisplayMemberPath="Label"
                                       SelectedValuePath="Direction"
@@ -41,17 +41,23 @@
                         <components:ThemeSelector />
                         <components:LanguageSelector />
                         <components:AgeGroupSelector />
-                        <Button Content="Reset to factory setting"
-                                Command="{Binding ResetFactorySetiing}"
-                                />
+                        <TextBlock Margin="10" Text="{Binding BackupStatus, Mode=OneWay}" />
                         <StackPanel Spacing="8" Orientation="Horizontal">
-                            <TextBlock VerticalAlignment="Center" Text="Backup:" />
+                            <TextBlock x:Uid="SettingPage.TextBlock.BackupLabel" Text="Backup: " VerticalAlignment="Center" />
                             <StackPanel Spacing="8">
-                                <Button Content="Backup locally" Command="{Binding Backup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}"/>
-                                <Button Content="Restore Backup" Command="{Binding RestoreBackup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}" />
+                                <!-- <Button Content="Backup locally" Command="{Binding Backup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}"/> -->
+                                <Button x:Uid="SettingPage.Button.BackupLocalButton" Content="Backup locally" Command="{Binding Backup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}"/>
+                                <!-- <Button Content="Restore Backup" Command="{Binding RestoreBackup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}" /> -->
+                                <Button x:Uid="SettingPage.Button.RestoreBackupButton" Content="Restore Backup" Command="{Binding RestoreBackup}" IsEnabled="{Binding IsNotBackup, Mode=OneWay}" />
                             </StackPanel>
                         </StackPanel>
-                        <TextBlock Margin="10" Text="{Binding BackupStatus, Mode=OneWay}" />
+                        <!-- <Button Content="Reset to factory setting" -->
+                        <!--         Command="{Binding ResetFactorySetting}" -->
+                        <!-- /> -->
+                        <Button x:Uid="SettingPage.Button.ResetFactorySettingButton"
+                                Content="Reset to factory setting"
+                                Command="{Binding ResetFactorySetting}"
+                        />
                     </StackPanel>
                 </StackPanel>
             </StackPanel>

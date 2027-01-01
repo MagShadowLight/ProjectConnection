@@ -11,7 +11,7 @@
 
     <Grid>
         <StackPanel Spacing="8" Orientation="Horizontal">
-            <TextBlock VerticalAlignment="Center" Text="Font Scale: " />
+            <TextBlock x:Uid="SettingPage.TextBlock.FontScaleLabel" VerticalAlignment="Center" />
             <ComboBox ItemsSource="{Binding FontScaleChoices}"
                       DisplayMemberPath="Label"
                       IsEnabled="{Binding IsNotBackup}" />

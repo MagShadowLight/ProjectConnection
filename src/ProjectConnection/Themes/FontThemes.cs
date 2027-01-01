@@ -58,7 +58,11 @@ public class FontThemes
     public static void ApplyScale(int percent, string? fontId)
     {
         var fontChoice = FontOptions.FirstOrDefault(font => font.Id == fontId) ?? FontOptions[0];
-        var theme = Application.Current.Resources.MergedDictionaries
+        var application = Application.Current;
+        if (application is null)
+            return;
+
+        var theme = application.Resources.MergedDictionaries
             .OfType<MaterialToolkitTheme>()
             .FirstOrDefault();
         if (theme is null)

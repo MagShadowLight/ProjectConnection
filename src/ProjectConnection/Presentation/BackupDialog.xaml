@@ -15,10 +15,12 @@
     d:DesignWidth="400"
     xmlns:utu="using:Uno.Toolkit.UI">
     <StackPanel Spacing="10" utu:SafeArea.Insets="VisibleBounds">
-        <TextBlock Margin="10"
+        <TextBlock x:Uid="BackupDialog.TextBlock.EncryptQuestion"
+                   Margin="10"
                    Text="Choose whether to encrypt this backup."
                    TextWrapping="Wrap" />
         <CheckBox
+            x:Uid="BackupDialog.CheckBox.EncryptCheckBox"
             x:Name="EncryptCheckBox"
             Content="Encrypt Backup"
             Checked="OnEncryptionChanged"
@@ -27,15 +29,16 @@
             x:Name="PasswordPanel"
             Spacing="10"
             Visibility="Collapsed">
-            <TextBlock Text="Password" />
+            <TextBlock x:Uid="BackupDialog.TextBlock.PasswordLabel" Text="Password" />
             <PasswordBox
                 x:Name="PasswordInput"
                 PasswordChanged="OnPasswordChanged"/>
-            <TextBlock Text="Confirm Password" />
+            <TextBlock x:Uid="BackupDialog.TextBlock.ConfirmPasswordLabel" Text="Confirm Password" />
             <PasswordBox
                 x:Name="ConfirmPasswordInput"
                 PasswordChanged="OnPasswordChanged"/>
             <TextBlock
+                x:Uid="BackupDialog.TextBlock.PasswordErrorLabel"
                 x:Name="PasswordError"
                 Text="Passwords do not match."
                 Visibility="Collapsed" />
